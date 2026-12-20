@@ -1387,6 +1387,37 @@ describe("Franky's battery nodes", () => {
     expect(row?.right ?? 0).toBeLessThanOrEqual((section?.right ?? 0) + 1);
   });
 
+  test.for([350, 650])("uses separate orthogonal battery branches at %spx", async (width) => {
+    const { root, setHass } = await mountCard(
+      PowerFlowCardPlus,
+      { ...config, display_zero_lines: { mode: "show" } },
+      withStates(multiBatteryHass(), { "sensor.b1": "0", "sensor.b2": "0" }),
+      { width }
+    );
+    const paths = () => [...root.querySelectorAll<SVGPathElement>(".franky-battery-branch-line")];
+    const idle = paths();
+    expect(idle).toHaveLength(2);
+    const starts = idle.map((path) => path.getPointAtLength(0));
+    const ends = idle.map((path) => path.getPointAtLength(path.getTotalLength()));
+    expect((starts[1]?.x ?? 0) - (starts[0]?.x ?? 0)).toBeCloseTo(10, 0);
+    for (const path of idle) {
+      const length = path.getTotalLength();
+      expect(path.getAttribute("d")).toContain(" H ");
+      expect(path.getPointAtLength(4).x).toBeCloseTo(path.getPointAtLength(0).x, 2);
+      expect(path.getPointAtLength(length - 4).x).toBeCloseTo(path.getPointAtLength(length).x, 2);
+    }
+    await setHass(multiBatteryHass());
+    const discharge = paths()[1];
+    if (!discharge) {
+      throw new Error("discharge path missing");
+    }
+    expect(discharge.getPointAtLength(0).x).toBeCloseTo(ends[1]?.x ?? 0, 2);
+    expect(discharge.getPointAtLength(discharge.getTotalLength()).x).toBeCloseTo(
+      starts[1]?.x ?? 0,
+      2
+    );
+  });
+
   test.for([
     { mode: "show", count: 2, stroke: "rgb(50, 150, 200)", opacity: "1" },
     { mode: "grey_out", count: 2, stroke: "rgb(189, 189, 189)", opacity: "1" },

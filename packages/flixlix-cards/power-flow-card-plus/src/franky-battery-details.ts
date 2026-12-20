@@ -27,12 +27,20 @@ const powerText = (value: number | null, language: string | undefined) =>
 const energyText = (value: number, language: string | undefined) =>
   `${numberText(value, language, 2)} kWh`;
 
-// Vertical cubic curves keep both ends tangent to the battery circles.
-const branchPath = (start: number, end: number, offset = 0) =>
-  `M ${start + offset} -8 C ${start + offset} 18 ${end + offset} 10 ${end + offset} 36`;
-
-const reversedBranch = (start: number, end: number, offset = 0) =>
-  `M ${end + offset} 36 C ${end + offset} 10 ${start + offset} 18 ${start + offset} -8`;
+// Match the main flow geometry: straight legs, horizontal runs and cubic elbow turns.
+const branchPath = (start: number, end: number, offset = 0, reverse = false) => {
+  const x = start + offset;
+  const target = end + offset;
+  const direction = Math.sign(target - x);
+  const radius = Math.min(12, Math.abs(target - x) / 2);
+  const bend = 12;
+  const first = x + direction * radius;
+  const last = target - direction * radius;
+  const pull = (direction * radius) / 3;
+  return reverse
+    ? `M ${target} 36 V ${bend + radius} C ${target} ${bend} ${target - pull} ${bend} ${last} ${bend} H ${first} C ${x + pull} ${bend} ${x} ${bend} ${x} ${bend - radius} V -8`
+    : `M ${x} -8 V ${bend - radius} C ${x} ${bend} ${x + pull} ${bend} ${first} ${bend} H ${last} C ${target - pull} ${bend} ${target} ${bend} ${target} ${bend + radius} V 36`;
+};
 
 const branch = (
   path: string,
@@ -126,12 +134,14 @@ export const batteryDetails = (
       >
         ${batteries.map((battery, index) => {
           const end = rowLeft + (rowWidth * (index + 0.5)) / batteries.length;
+          const portSpacing = Math.min(10, (layout?.battery?.r ?? 40) / batteries.length);
+          const port = start + (index - (batteries.length - 1) / 2) * portSpacing;
           const charging = (battery.charge ?? 0) > 0;
           const discharging = (battery.discharge ?? 0) > 0;
           const both = charging && discharging;
           return svg`
-            ${charging || !discharging ? branch(branchPath(start, end, both ? -2 : 0), battery.charge, battery.config.color ?? chargeColor, animate, config.display_zero_lines) : nothing}
-            ${discharging ? branch(reversedBranch(start, end, both ? 2 : 0), battery.discharge, battery.config.color ?? dischargeColor, animate, config.display_zero_lines) : nothing}
+            ${charging || !discharging ? branch(branchPath(port, end, both ? -2 : 0), battery.charge, battery.config.color ?? chargeColor, animate, config.display_zero_lines) : nothing}
+            ${discharging ? branch(branchPath(port, end, both ? 2 : 0, true), battery.discharge, battery.config.color ?? dischargeColor, animate, config.display_zero_lines) : nothing}
           `;
         })}
       </svg>
