@@ -48,13 +48,32 @@ const branch = (path: string, value: number | null, color: string, animate: bool
   `;
 };
 
+type BatteryHubLayout = { width: number; battery?: { cx: number; r?: number } };
+
+const footerCoordinates = (layout: BatteryHubLayout | undefined, root: ShadowRoot | null) => {
+  const width = Math.max(1, layout?.width ?? 320);
+  const start = layout?.battery?.cx ?? width / 2;
+  const content = root?.querySelector<HTMLElement>(".card-content");
+  const footer = root?.querySelector<HTMLElement>(".franky-battery-details");
+  if (!content || !footer || !layout?.battery) {
+    return { width, start };
+  }
+  const footerBox = footer.getBoundingClientRect();
+  const contentBox = content.getBoundingClientRect();
+  return {
+    width: Math.max(1, footerBox.width),
+    start: contentBox.left + start - footerBox.left,
+  };
+};
+
 export const batteryDetails = (
   batteries: readonly BatteryReading[],
   config: PowerFlowCardPlusConfig,
   actions: CardMainContext,
   language: string | undefined,
   animate: boolean,
-  layout: { width: number; battery?: { cx: number; r?: number } } | undefined
+  layout: BatteryHubLayout | undefined,
+  root: ShadowRoot | null
 ) => {
   if (batteries.length === 0) {
     return nothing;
@@ -71,8 +90,7 @@ export const batteryDetails = (
           </div>
         `;
   }
-  const width = Math.max(1, layout?.width ?? 320);
-  const start = layout?.battery?.cx ?? width / 2;
+  const { width, start } = footerCoordinates(layout, root);
   const pitch = (layout?.battery?.r ?? 40) * 3;
   const rowWidth = Math.min(width, batteries.length * pitch);
   const rowLeft = Math.min(Math.max(0, start - rowWidth / 2), width - rowWidth);

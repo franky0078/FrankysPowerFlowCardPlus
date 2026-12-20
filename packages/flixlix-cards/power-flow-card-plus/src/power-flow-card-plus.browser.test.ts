@@ -1372,6 +1372,14 @@ describe("Franky's battery nodes", () => {
     expect((left.x + right.x) / 2).toBeCloseTo(hub.x, 0);
     expect(right.x - left.x).toBeLessThan(130);
     expect(right.x - left.x).toBeGreaterThan(100);
+    await mounted.resize(850);
+    const wideCircles = root.querySelectorAll(".franky-battery-circle");
+    const wideLeft = centerOf(wideCircles[0] ?? null);
+    const wideRight = centerOf(wideCircles[1] ?? null);
+    expect((wideLeft.x + wideRight.x) / 2).toBeCloseTo(
+      centerOf(root.querySelector(".battery .circle")).x,
+      0
+    );
     await mounted.resize(350);
     const section = root.querySelector(".franky-battery-details")?.getBoundingClientRect();
     const row = root.querySelector(".franky-battery-row")?.getBoundingClientRect();
