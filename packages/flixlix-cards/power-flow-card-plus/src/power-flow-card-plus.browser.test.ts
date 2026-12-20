@@ -1485,7 +1485,9 @@ describe("Franky's battery nodes", () => {
         multiBatteryHass(),
         { width: 350 }
       );
-      const dots = () => [...mounted.root.querySelectorAll<SVGSVGElement>("svg.franky-battery-dot")];
+      const dots = () => [
+        ...mounted.root.querySelectorAll<SVGSVGElement>("svg.franky-battery-dot"),
+      ];
       expect(dots()).toHaveLength(2);
       expect(Number(dots()[0]?.dataset.duration)).toBeCloseTo(3.5, 2);
       expect(Number(dots()[1]?.dataset.duration)).toBeCloseTo(4.5, 2);
@@ -1501,9 +1503,9 @@ describe("Franky's battery nodes", () => {
       expectDotsOnLines(mounted.root);
       await mounted.setHass(withStates(multiBatteryHass(), { "sensor.b1": "0", "sensor.b2": "0" }));
       expect(dots()).toHaveLength(0);
-      expect(mounted.root.querySelectorAll("circle.classic-dot.franky-battery-flow-dot")).toHaveLength(
-        0
-      );
+      expect(
+        mounted.root.querySelectorAll("circle.classic-dot.franky-battery-flow-dot")
+      ).toHaveLength(0);
     }
   );
 
