@@ -383,7 +383,7 @@ describe("Franky's multi-battery rendering", () => {
     expect(card.getCardSize()).toBe(4);
     const events: unknown[] = [];
     card.addEventListener("hass-more-info", (event) => {
-      if (event instanceof CustomEvent) events.push(event.detail);
+      if (event instanceof CustomEvent) { events.push(event.detail); }
     });
     root.querySelector<HTMLButtonElement>(".franky-battery-circle")?.click();
     expect(events).toHaveLength(1);

@@ -56,7 +56,7 @@ export const batteryDetails = (
   animate: boolean,
   layout: { width: number; battery?: { cx: number } } | undefined
 ) => {
-  if (batteries.length === 0) return nothing;
+  if (batteries.length === 0) { return nothing; }
   const labels = batteryLabels(language);
   const total = summarizeBatteries(batteries);
   if (config.battery_mode === "combined") {
@@ -92,8 +92,8 @@ export const batteryDetails = (
       </svg>
       <div class="franky-battery-row" style=${`--franky-battery-count: ${batteries.length}`}>
         ${batteries.map((battery, index) => {
-          const name = battery.config.name || `${labels.battery} ${index + 1}`;
-          const target = battery.config.state_of_charge || batteryPowerEntities(battery.config)[0];
+          const name = battery.config.name ?? `${labels.battery} ${index + 1}`;
+          const target = battery.config.state_of_charge ?? batteryPowerEntities(battery.config)[0];
           const color =
             battery.config.color ??
             ((battery.charge ?? 0) > 0
@@ -112,7 +112,7 @@ export const batteryDetails = (
                 @click=${(event: MouseEvent) => actions.onEntityClick(event, undefined, target)}
               >
                 <span class="franky-battery-soc">${stateOfChargeText(battery.soc, language)}</span>
-                <ha-icon .icon=${battery.config.icon || batteryIconForSoc(battery.soc)}></ha-icon>
+                <ha-icon .icon=${battery.config.icon ?? batteryIconForSoc(battery.soc)}></ha-icon>
                 <span class="franky-battery-charge" title=${labels.charge}
                   >↓ ${powerText(battery.charge, language)}</span
                 >

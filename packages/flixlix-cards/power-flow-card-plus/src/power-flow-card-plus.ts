@@ -84,13 +84,14 @@ export class PowerFlowCardPlus extends LitElement {
   setConfig(config: PowerFlowCardPlusConfig): void {
     const batteries = configuredBatteries(config.entities?.batteries);
     const first = batteries[0];
-    const aggregateConfig: PowerFlowCardPlusConfig = first
+    const primaryEntity = first ? batteryPowerEntities(first)[0] : undefined;
+    const aggregateConfig: PowerFlowCardPlusConfig = primaryEntity
       ? {
           ...config,
           entities: {
             ...config.entities,
             battery: {
-              entity: batteryPowerEntities(first)[0]!,
+              entity: primaryEntity,
               display_zero: true,
               display_state: "two_way",
               tap_action: { action: "none" },
@@ -177,7 +178,7 @@ export class PowerFlowCardPlus extends LitElement {
     const language = this.hass.locale?.language;
     const readNumber = (entity: string) => {
       const value = this.hass.states[entity]?.state;
-      if (value === undefined || value.trim() === "") return null;
+      if (value === undefined || value.trim() === "") { return null; }
       const number = Number(value);
       return Number.isFinite(number) ? number : null;
     };

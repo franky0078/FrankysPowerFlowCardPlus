@@ -19,7 +19,7 @@ export const batteryPowerEntities = (battery: FrankyBattery): string[] => {
 };
 
 export const configuredBatteries = (batteries: FrankyBattery[] | undefined): FrankyBattery[] => {
-  if (!batteries) return [];
+  if (!batteries) { return []; }
   if (!Array.isArray(batteries) || batteries.length > 4) {
     throw new Error("Frankys Power Flow Card Plus supports up to four batteries.");
   }
@@ -37,11 +37,7 @@ const finite = (value: number | null): number | null =>
 const positive = (value: number | null, tolerance: number): number | null =>
   value === null ? null : value <= tolerance ? 0 : value;
 
-export const readBattery = (
-  config: FrankyBattery,
-  readPower: Reader,
-  readSoc: Reader
-): BatteryReading => {
+const readDirections = (config: FrankyBattery, readPower: Reader) => {
   const tolerance = Math.max(0, config.display_zero_tolerance ?? 0);
   const entity = config.entity;
   let charge: number | null;
@@ -58,6 +54,11 @@ export const readBattery = (
       tolerance
     );
   }
+  return { charge, discharge };
+};
+
+export const readBattery = (config: FrankyBattery, readPower: Reader, readSoc: Reader): BatteryReading => {
+  const { charge, discharge } = readDirections(config, readPower);
   const rawSoc = config.state_of_charge ? finite(readSoc(config.state_of_charge)) : null;
   const soc = rawSoc !== null && rawSoc >= 0 && rawSoc <= 100 ? rawSoc : null;
   const capacity =
