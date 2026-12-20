@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { configuredBatteries, readBattery, summarizeBatteries } from "./franky-batteries";
+import { batteryIconForSoc, batteryLabels, configuredBatteries, readBattery, summarizeBatteries } from "./franky-batteries";
 
 describe("multiple battery power", () => {
   const values: Record<string, number | null> = {
@@ -48,4 +48,21 @@ describe("multiple battery power", () => {
     expect(() => configuredBatteries([{ entity: "balcony" }, { entity: "balcony" }])).toThrow();
     expect(configuredBatteries([{}, { entity: "garage" }])).toHaveLength(1);
   });
+});
+
+test("SOC cannot exceed its range and absent capacity falls back to simple average", () => {
+  const values: Record<string, number | null> = { low: 20, high: 80, invalid: 120, negative: -1, power: 100 };
+  const read = (entity: string) => values[entity] ?? null;
+  const low = readBattery({ entity: "power", state_of_charge: "low" }, read, read);
+  const high = readBattery({ entity: "power", state_of_charge: "high", capacity_kwh: -5 }, read, read);
+  expect(summarizeBatteries([low, high]).soc).toBe(50);
+  expect(summarizeBatteries([low, high]).stored).toBeNull();
+  expect(readBattery({ entity: "power", state_of_charge: "invalid" }, read, read).soc).toBeNull();
+  expect(readBattery({ entity: "power", state_of_charge: "negative" }, read, read).soc).toBeNull();
+  expect(configuredBatteries(undefined)).toEqual([]);
+  expect(batteryLabels("de-DE").total).toBe("Speicher gesamt");
+  expect(batteryLabels("en").total).toBe("Total storage");
+  expect([null, 100, 50, 25, 0].map(batteryIconForSoc)).toEqual([
+    "mdi:battery-unknown", "mdi:battery-high", "mdi:battery-medium", "mdi:battery-low", "mdi:battery-outline",
+  ]);
 });

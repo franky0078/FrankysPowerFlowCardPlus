@@ -341,3 +341,75 @@ describe("entity actions", () => {
     expect(circle.querySelector("ha-ripple")).toHaveProperty("disabled", true);
   });
 });
+
+describe("Franky's multi-battery rendering", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  const batteries = [
+    { name: "Balcony", entity: "sensor.b1", state_of_charge: "sensor.s1", capacity_kwh: 6 },
+    { name: "Garage", entity: { production: "sensor.charge", consumption: "sensor.discharge" }, state_of_charge: "sensor.s2", capacity_kwh: 4, color: "#44aabb", icon: "mdi:battery" },
+  ];
+  const config = (battery_mode?: "separate" | "combined") => ({
+    type: "custom:frankys-power-flow-card-plus",
+    battery_mode,
+    entities: { grid: { entity: "sensor.grid" }, solar: { entity: "sensor.solar" }, batteries },
+  }) as PowerFlowCardPlusConfig;
+
+  test("renders both independent branches, including concurrent charge and discharge", async () => {
+    const { card, root, text } = await renderCard(config(), makeHass({
+      "sensor.grid": "0", "sensor.solar": "2000", "sensor.b1": "-500",
+      "sensor.charge": "100", "sensor.discharge": "300", "sensor.s1": "80", "sensor.s2": "60",
+    }));
+    expect(root.querySelectorAll(".franky-battery-node")).toHaveLength(2);
+    expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(3);
+    expect(text("#battery-state-of-charge-text")).toBe("72 %");
+    expect(text("#home-circle")).toContain("1,7");
+    expect(card.getCardSize()).toBe(4);
+    const events: unknown[] = [];
+    card.addEventListener("hass-more-info", (event) => {
+      if (event instanceof CustomEvent) events.push(event.detail);
+    });
+    root.querySelector<HTMLButtonElement>(".franky-battery-circle")?.click();
+    expect(events).toHaveLength(1);
+    card.hass = makeHass({
+      "sensor.grid": "0", "sensor.solar": "2000", "sensor.b1": "0",
+      "sensor.charge": "0", "sensor.discharge": "0", "sensor.s1": "0", "sensor.s2": "100",
+    });
+    await card.updateComplete;
+    expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(0);
+    expect(text("#battery-state-of-charge-text")).toBe("40 %");
+  });
+
+  test("combined mode shows total energy, no branch circles", async () => {
+    const { card, root, text } = await renderCard(config("combined"), makeHass({
+      "sensor.grid": "0", "sensor.solar": "1000", "sensor.b1": "300",
+      "sensor.charge": "0", "sensor.discharge": "0", "sensor.s1": "80", "sensor.s2": "60",
+    }));
+    expect(root.querySelectorAll(".franky-battery-node")).toHaveLength(0);
+    expect(text(".franky-battery-total")).toContain("7.2 kWh / 10 kWh");
+    expect(card.getCardSize()).toBe(3);
+  });
+
+  test("missing power and SOC stay unavailable and partial rather than zero", async () => {
+    const { root, text } = await renderCard(config(), makeHass({
+      "sensor.grid": "0", "sensor.solar": "0", "sensor.b1": "unavailable",
+      "sensor.charge": "unknown", "sensor.discharge": "", "sensor.s1": "unknown",
+    }));
+    expect(text(".battery .label")).toContain("Partial readings");
+    expect(text(".battery-in")).toContain("—");
+    expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(0);
+    expect(text(".franky-battery-soc")).toBe("—");
+  });
+
+  test("a single array battery without SOC or rated capacity is valid", async () => {
+    const { root, text } = await renderCard({
+      type: "custom:frankys-power-flow-card-plus", disable_dots: true, clickable_entities: false,
+      entities: { batteries: [{ entity: "sensor.b1" }] },
+    } as PowerFlowCardPlusConfig, makeHass({ "sensor.b1": "2000" }));
+    expect(root.querySelectorAll(".franky-battery-node")).toHaveLength(1);
+    expect(text(".franky-battery-name")).toBe("Battery 1");
+    expect(text(".franky-battery-discharge")).toContain("2 kW");
+    expect(root.querySelector<HTMLButtonElement>(".franky-battery-circle")?.disabled).toBe(true);
+    expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(0);
+  });
+});
