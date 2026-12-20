@@ -1387,7 +1387,7 @@ describe("Franky's battery nodes", () => {
     expect(row?.right ?? 0).toBeLessThanOrEqual((section?.right ?? 0) + 1);
   });
 
-  test.for([350, 650])("uses separate orthogonal battery branches at %spx", async (width) => {
+  test.for([350, 650])("uses separate original elbow battery branches at %spx", async (width) => {
     const { root, setHass } = await mountCard(
       PowerFlowCardPlus,
       { ...config, display_zero_lines: { mode: "show" } },
@@ -1402,20 +1402,23 @@ describe("Franky's battery nodes", () => {
     expect((starts[1]?.x ?? 0) - (starts[0]?.x ?? 0)).toBeCloseTo(10, 0);
     for (const path of idle) {
       const length = path.getTotalLength();
-      expect(path.getAttribute("d")).toContain(" H ");
-      expect(path.getPointAtLength(4).x).toBeCloseTo(path.getPointAtLength(0).x, 2);
-      expect(path.getPointAtLength(length - 4).x).toBeCloseTo(path.getPointAtLength(length).x, 2);
+      expect(path.getAttribute("d")).toContain(" C");
+      expect(path.getPointAtLength(2).x).toBeCloseTo(path.getPointAtLength(0).x, 2);
+      expect(path.getPointAtLength(length - 2).x).toBeCloseTo(path.getPointAtLength(length).x, 2);
     }
     await setHass(multiBatteryHass());
     const discharge = paths()[1];
     if (!discharge) {
       throw new Error("discharge path missing");
     }
-    expect(discharge.getPointAtLength(0).x).toBeCloseTo(ends[1]?.x ?? 0, 2);
+    expect(discharge.getPointAtLength(0).x).toBeCloseTo(starts[1]?.x ?? 0, 2);
     expect(discharge.getPointAtLength(discharge.getTotalLength()).x).toBeCloseTo(
-      starts[1]?.x ?? 0,
+      ends[1]?.x ?? 0,
       2
     );
+    expect(
+      root.querySelector('svg.flow-dot[data-path="franky-battery-1-discharge"][data-reverse]')
+    ).not.toBeNull();
   });
 
   test.for([
@@ -1451,11 +1454,58 @@ describe("Franky's battery nodes", () => {
     await setHass(multiBatteryHass());
     expect(lines()).toHaveLength(2);
     for (const line of lines()) {
-      expect(getComputedStyle(line).stroke).toBe("rgb(50, 150, 200)");
+      const label = root.querySelector(
+        line.classList.contains("battery-solar")
+          ? ".franky-battery-charge"
+          : ".franky-battery-discharge"
+      );
+      if (!label) {
+        throw new Error("battery direction label missing");
+      }
+      expect(getComputedStyle(line).stroke).toBe(getComputedStyle(label).color);
       expect(getComputedStyle(line).opacity).toBe("1");
     }
     expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(2);
   });
+
+  test.for(["gpu", "classic"])(
+    "%s: battery dots use the original motion and flow rate",
+    async (mode) => {
+      const mounted = await mountCard(
+        PowerFlowCardPlus,
+        {
+          ...config,
+          dot_animation: mode,
+          flow_rate_model: "duration",
+          min_flow_rate: 1,
+          max_flow_rate: 6,
+          min_expected_power: 0,
+          max_expected_power: 1000,
+        },
+        multiBatteryHass(),
+        { width: 350 }
+      );
+      const dots = () => [...mounted.root.querySelectorAll<SVGSVGElement>("svg.franky-battery-dot")];
+      expect(dots()).toHaveLength(2);
+      expect(Number(dots()[0]?.dataset.duration)).toBeCloseTo(3.5, 2);
+      expect(Number(dots()[1]?.dataset.duration)).toBeCloseTo(4.5, 2);
+      expect(dots()[0]?.hasAttribute("data-reverse")).toBe(false);
+      expect(dots()[1]?.hasAttribute("data-reverse")).toBe(true);
+      expectDotsOnLines(mounted.root);
+      await mounted.resize(650);
+      await mounted.setHass(
+        withStates(multiBatteryHass(), { "sensor.b1": "200", "sensor.b2": "-400" })
+      );
+      expect(dots()[0]?.hasAttribute("data-reverse")).toBe(true);
+      expect(dots()[1]?.hasAttribute("data-reverse")).toBe(false);
+      expectDotsOnLines(mounted.root);
+      await mounted.setHass(withStates(multiBatteryHass(), { "sensor.b1": "0", "sensor.b2": "0" }));
+      expect(dots()).toHaveLength(0);
+      expect(mounted.root.querySelectorAll("circle.classic-dot.franky-battery-flow-dot")).toHaveLength(
+        0
+      );
+    }
+  );
 
   test("combined mode hides separate nodes and retains the capacity weighted SOC", async () => {
     const { root } = await mountCard(

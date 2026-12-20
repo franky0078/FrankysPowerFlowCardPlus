@@ -8,7 +8,14 @@ export {
   serverConditions,
   type ServerVerdict,
 } from "./conditions";
-export { auxiliaryConnection, flowRateModel, lineDuration, REFERENCE_LINE_LENGTH } from "./flows";
+export {
+  auxiliaryConnection,
+  flowRate,
+  flowRateModel,
+  lineDuration,
+  REFERENCE_LINE_LENGTH,
+  zeroLine,
+} from "./flows";
 export {
   type CarReading,
   type HeatPumpReading,

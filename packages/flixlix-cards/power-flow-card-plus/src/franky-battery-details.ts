@@ -1,5 +1,12 @@
+import { flowRate, zeroLine } from "@flixlix-cards/shared/card-state";
+import { flowDot } from "@flixlix-cards/shared/components/flow-dot";
+import {
+  batteryBranchLine,
+  type FlowLayout,
+  flowScale,
+} from "@flixlix-cards/shared/components/flows/geometry";
 import { type CardMainContext, type PowerFlowCardPlusConfig } from "@flixlix-cards/shared/types";
-import { css, html, nothing, svg } from "lit";
+import { css, html, nothing } from "lit";
 import {
   batteryIconForSoc,
   batteryLabels,
@@ -27,59 +34,73 @@ const powerText = (value: number | null, language: string | undefined) =>
 const energyText = (value: number, language: string | undefined) =>
   `${numberText(value, language, 2)} kWh`;
 
-// Match the main flow geometry: straight legs, horizontal runs and cubic elbow turns.
-const branchPath = (start: number, end: number, offset = 0, reverse = false) => {
-  const x = start + offset;
-  const target = end + offset;
-  const direction = Math.sign(target - x);
-  const radius = Math.min(12, Math.abs(target - x) / 2);
-  const bend = 12;
-  const first = x + direction * radius;
-  const last = target - direction * radius;
-  const pull = (direction * radius) / 3;
-  return reverse
-    ? `M ${target} 36 V ${bend + radius} C ${target} ${bend} ${target - pull} ${bend} ${last} ${bend} H ${first} C ${x + pull} ${bend} ${x} ${bend} ${x} ${bend - radius} V -8`
-    : `M ${x} -8 V ${bend - radius} C ${x} ${bend} ${x + pull} ${bend} ${first} ${bend} H ${last} C ${target - pull} ${bend} ${target} ${bend} ${target} ${bend + radius} V 36`;
-};
+const BRANCH_HEIGHT = 56;
 
-const branch = (
-  path: string,
-  value: number | null,
-  color: string,
-  animate: boolean,
-  zeroLines: PowerFlowCardPlusConfig["display_zero_lines"]
-) => {
-  const active = (value ?? 0) > 0;
-  const mode = zeroLines?.mode;
-  if (!active && mode === "hide") {
+const branch = ({
+  id,
+  path,
+  value,
+  idleColor,
+  charging,
+  animate,
+  config,
+  total,
+  scale,
+  width,
+}: {
+  id: string;
+  path: string;
+  value: number | null;
+  idleColor: string;
+  charging: boolean;
+  animate: boolean;
+  config: PowerFlowCardPlusConfig;
+  total: number;
+  scale: number;
+  width: number;
+}) => {
+  const power = value ?? 0;
+  const active = power > 0;
+  const { visible, lineClass } = zeroLine(config, power, true);
+  if (!visible) {
     return nothing;
   }
-  const grey = !active && (mode === "grey_out" || mode === "custom");
-  const fade =
-    !active &&
-    (mode === "transparency" || mode === "custom") &&
-    (zeroLines?.transparency ?? 50) > 0;
-  return svg`
-    <path
-      class=${`franky-battery-branch-line${grey ? " grey" : ""}${fade ? " transparency" : ""}`}
-      d=${path}
-      style=${`stroke: ${color}${fade ? `; --transparency: ${zeroLines?.transparency ?? 50}` : ""}`}
-      vector-effect="non-scaling-stroke"
-    ></path>
+  const direction = charging ? "battery-solar" : "battery-home";
+  const fade = lineClass.includes("transparency");
+  const style = [
+    active ? "" : `stroke: ${idleColor}`,
+    fade ? `--transparency: ${config.display_zero_lines?.transparency ?? 50}` : "",
+  ].join("; ");
+  return html`
+    <svg
+      class="franky-battery-flow-line"
+      viewBox=${`0 0 ${width} ${BRANCH_HEIGHT}`}
+      preserveAspectRatio="none"
+    >
+      <path
+        id=${id}
+        class=${`franky-battery-branch-line ${direction} ${lineClass}`}
+        d=${path}
+        style=${style}
+        vector-effect="non-scaling-stroke"
+      ></path>
+    </svg>
     ${
       active && animate
-        ? svg`
-      <circle class="franky-battery-dot" r="3.5" fill=${color}>
-        <animateMotion path=${path} dur=${`${Math.max(0.75, Math.min(6, 6 - (value ?? 0) / 500))}s`} repeatCount="indefinite"></animateMotion>
-      </circle>`
+        ? flowDot({
+            path: id,
+            className: `${direction} franky-battery-flow-dot`,
+            hostClass: "franky-battery-dot",
+            durationSeconds: flowRate(config, power, total),
+            radius: scale,
+            reverse: !charging,
+          })
         : nothing
     }
   `;
 };
 
-type BatteryHubLayout = { width: number; battery?: { cx: number; r?: number } };
-
-const footerCoordinates = (layout: BatteryHubLayout | undefined, root: ShadowRoot | null) => {
+const footerCoordinates = (layout: FlowLayout | undefined, root: ShadowRoot | null) => {
   const width = Math.max(1, layout?.width ?? 320);
   const start = layout?.battery?.cx ?? width / 2;
   const content = root?.querySelector<HTMLElement>(".card-content");
@@ -101,7 +122,7 @@ export const batteryDetails = (
   actions: CardMainContext,
   language: string | undefined,
   animate: boolean,
-  layout: BatteryHubLayout | undefined,
+  layout: FlowLayout | undefined,
   root: ShadowRoot | null
 ) => {
   if (batteries.length === 0) {
@@ -120,18 +141,18 @@ export const batteryDetails = (
         `;
   }
   const { width, start } = footerCoordinates(layout, root);
+  const scale = layout ? flowScale(layout) : 1;
+  const totalPower = batteries.reduce(
+    (sum, battery) => sum + (battery.charge ?? 0) + (battery.discharge ?? 0),
+    0
+  );
   const pitch = (layout?.battery?.r ?? 40) * 3;
   const rowWidth = Math.min(width, batteries.length * pitch);
   const rowLeft = Math.min(Math.max(0, start - rowWidth / 2), width - rowWidth);
   const rowStyle = `--franky-battery-count: ${batteries.length}; width: ${(rowWidth / width) * 100}%; margin-left: ${(rowLeft / width) * 100}%`;
   return html`
     <section class="franky-battery-details" aria-label=${labels.battery}>
-      <svg
-        class="franky-battery-branches"
-        viewBox=${`0 0 ${width} 36`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
+      <div class="franky-battery-branches" aria-hidden="true">
         ${batteries.map((battery, index) => {
           const end = rowLeft + (rowWidth * (index + 0.5)) / batteries.length;
           const portSpacing = Math.min(10, (layout?.battery?.r ?? 40) / batteries.length);
@@ -139,12 +160,29 @@ export const batteryDetails = (
           const charging = (battery.charge ?? 0) > 0;
           const discharging = (battery.discharge ?? 0) > 0;
           const both = charging && discharging;
-          return svg`
-            ${charging || !discharging ? branch(branchPath(port, end, both ? -2 : 0), battery.charge, battery.config.color ?? chargeColor, animate, config.display_zero_lines) : nothing}
-            ${discharging ? branch(branchPath(port, end, both ? 2 : 0, true), battery.discharge, battery.config.color ?? dischargeColor, animate, config.display_zero_lines) : nothing}
+          const draw = (isCharge: boolean, offset: number) =>
+            branch({
+              id: `franky-battery-${index}-${isCharge ? "charge" : "discharge"}`,
+              path: batteryBranchLine(
+                { x: port + offset, y: -8 },
+                { x: end + offset, y: BRANCH_HEIGHT },
+                scale
+              ).d,
+              value: isCharge ? battery.charge : battery.discharge,
+              idleColor: battery.config.color ?? chargeColor,
+              charging: isCharge,
+              animate,
+              config,
+              total: totalPower,
+              scale,
+              width,
+            });
+          return html`
+            ${charging || !discharging ? draw(true, both ? -2 : 0) : nothing}
+            ${discharging ? draw(false, both ? 2 : 0) : nothing}
           `;
         })}
-      </svg>
+      </div>
       <div class="franky-battery-row" style=${rowStyle}>
         ${batteries.map((battery, index) => {
           const name = battery.config.name ?? `${labels.battery} ${index + 1}`;
@@ -190,9 +228,16 @@ export const frankyBatteryStyles = css`
     padding: 0 0 12px;
   }
   .franky-battery-branches {
-    display: block;
+    position: relative;
     width: 100%;
-    height: 36px;
+    height: 56px;
+    pointer-events: none;
+  }
+  .franky-battery-flow-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     overflow: visible;
   }
   .franky-battery-row {
@@ -262,7 +307,8 @@ export const frankyBatteryStyles = css`
     padding: 0 12px 12px;
   }
   @media (prefers-reduced-motion: reduce) {
-    .franky-battery-dot {
+    .franky-battery-dot,
+    .franky-battery-flow-dot {
       display: none;
     }
   }
