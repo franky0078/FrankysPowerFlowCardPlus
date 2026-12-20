@@ -1,0 +1,143 @@
+name: Franky - upstream update
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: franky-upstream-update
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'franky0078/FrankysPowerFlowCardPlus' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --ipc=host
+    timeout-minutes: 45
+    outputs:
+      ready: ${{ steps.merge.outputs.ready }}
+      base: ${{ steps.merge.outputs.base }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare candidate without writing to GitHub
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          git fetch --no-tags https://github.com/flixlix/flixlix-cards.git main
+          upstream=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$upstream" "$base"; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git merge --no-ff --no-edit "$upstream"; then
+            echo "::error::Upstream merge needs manual conflict resolution."
+            git diff --name-only --diff-filter=U >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        if: steps.merge.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.merge.outputs.ready == 'true'
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install dependencies
+        if: steps.merge.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Check types, lint and formatting
+        if: steps.merge.outputs.ready == 'true'
+        run: pnpm check
+
+      - name: Build cards
+        if: steps.merge.outputs.ready == 'true'
+        run: pnpm build:cards
+
+      - name: Test cards
+        if: steps.merge.outputs.ready == 'true'
+        run: pnpm test
+
+      - name: Visual regression tests
+        if: steps.merge.outputs.ready == 'true'
+        run: pnpm --recursive --filter "./packages/flixlix-cards/**" run test:visual
+
+  propose:
+    needs: verify
+    if: needs.verify.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.base }}
+          fetch-depth: 0
+
+      - name: Open a reviewable update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.verify.outputs.base }}
+          UPSTREAM_SHA: ${{ needs.verify.outputs.upstream }}
+          TESTED_TREE: ${{ needs.verify.outputs.tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          current=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$current" != "$BASE_SHA" ]]; then
+            echo "::error::Main changed during validation. Run again."
+            exit 1
+          fi
+          branch="franky/sync-${BASE_SHA:0:12}-${UPSTREAM_SHA:0:12}"
+          existing=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main --head "$branch" --json url --jq '.[0].url // empty')
+          if [[ -n "$existing" ]]; then
+            echo "Existing update PR: $existing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git fetch --no-tags https://github.com/flixlix/flixlix-cards.git "$UPSTREAM_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git merge --no-ff --no-edit "$UPSTREAM_SHA"
+          if [[ "$(git rev-parse HEAD^{tree})" != "$TESTED_TREE" ]]; then
+            echo "::error::Candidate differs from the tested tree."
+            exit 1
+          fi
+          remote_sha=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          if [[ -n "$remote_sha" ]]; then
+            git fetch origin "refs/heads/$branch"
+            if [[ "$(git rev-parse FETCH_HEAD^{tree})" != "$TESTED_TREE" ]]; then
+              echo "::error::Existing candidate branch differs. Review manually."
+              exit 1
+            fi
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Sync upstream flixlix-cards ${UPSTREAM_SHA:0:12}" \
+            --body "Upstream commit: $UPSTREAM_SHA. The merged tree passed pnpm check, build, unit/browser and visual tests in this workflow. Review the upstream diff before merging. Use a merge commit (not squash or rebase) to preserve upstream ancestry. No release is published automatically."
