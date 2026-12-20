@@ -1350,6 +1350,35 @@ describe("Franky's battery nodes", () => {
     expect(root.querySelector("#home-circle")?.textContent).toContain("800");
     expect(root.querySelector("#battery-state-of-charge-text")?.textContent).toContain("72 %");
   });
+  test("centers two batteries directly under their shared hub on a wide four-column card", async () => {
+    const individual = ["a", "b", "c", "d"].map((id) => ({ entity: `sensor.${id}` }));
+    const hass = withStates(multiBatteryHass(), {
+      "sensor.a": "100",
+      "sensor.b": "100",
+      "sensor.c": "100",
+      "sensor.d": "100",
+    });
+    const mounted = await mountCard(
+      PowerFlowCardPlus,
+      { ...config, entities: { ...config.entities, individual } },
+      hass,
+      { width: 650 }
+    );
+    const { root } = mounted;
+    const circles = root.querySelectorAll(".franky-battery-circle");
+    const hub = centerOf(root.querySelector(".battery .circle"));
+    const left = centerOf(circles[0] ?? null);
+    const right = centerOf(circles[1] ?? null);
+    expect((left.x + right.x) / 2).toBeCloseTo(hub.x, 0);
+    expect(right.x - left.x).toBeLessThan(130);
+    expect(right.x - left.x).toBeGreaterThan(100);
+    await mounted.resize(350);
+    const section = root.querySelector(".franky-battery-details")?.getBoundingClientRect();
+    const row = root.querySelector(".franky-battery-row")?.getBoundingClientRect();
+    expect(row?.left ?? 0).toBeGreaterThanOrEqual((section?.left ?? 0) - 1);
+    expect(row?.right ?? 0).toBeLessThanOrEqual((section?.right ?? 0) + 1);
+  });
+
   test("combined mode hides separate nodes and retains the capacity weighted SOC", async () => {
     const { root } = await mountCard(
       PowerFlowCardPlus,

@@ -54,7 +54,7 @@ export const batteryDetails = (
   actions: CardMainContext,
   language: string | undefined,
   animate: boolean,
-  layout: { width: number; battery?: { cx: number } } | undefined
+  layout: { width: number; battery?: { cx: number; r?: number } } | undefined
 ) => {
   if (batteries.length === 0) {
     return nothing;
@@ -73,6 +73,10 @@ export const batteryDetails = (
   }
   const width = Math.max(1, layout?.width ?? 320);
   const start = layout?.battery?.cx ?? width / 2;
+  const pitch = (layout?.battery?.r ?? 40) * 3;
+  const rowWidth = Math.min(width, batteries.length * pitch);
+  const rowLeft = Math.min(Math.max(0, start - rowWidth / 2), width - rowWidth);
+  const rowStyle = `--franky-battery-count: ${batteries.length}; width: ${(rowWidth / width) * 100}%; margin-left: ${(rowLeft / width) * 100}%`;
   return html`
     <section class="franky-battery-details" aria-label=${labels.battery}>
       <svg
@@ -82,7 +86,7 @@ export const batteryDetails = (
         aria-hidden="true"
       >
         ${batteries.map((battery, index) => {
-          const end = (width * (index + 0.5)) / batteries.length;
+          const end = rowLeft + (rowWidth * (index + 0.5)) / batteries.length;
           const charging = (battery.charge ?? 0) > 0;
           const discharging = (battery.discharge ?? 0) > 0;
           const both = charging && discharging;
@@ -92,7 +96,7 @@ export const batteryDetails = (
           `;
         })}
       </svg>
-      <div class="franky-battery-row" style=${`--franky-battery-count: ${batteries.length}`}>
+      <div class="franky-battery-row" style=${rowStyle}>
         ${batteries.map((battery, index) => {
           const name = battery.config.name ?? `${labels.battery} ${index + 1}`;
           const target = battery.config.state_of_charge ?? batteryPowerEntities(battery.config)[0];
@@ -145,7 +149,6 @@ export const frankyBatteryStyles = css`
   .franky-battery-row {
     display: grid;
     grid-template-columns: repeat(var(--franky-battery-count), minmax(0, 1fr));
-    gap: 2px;
   }
   .franky-battery-node {
     min-width: 0;
