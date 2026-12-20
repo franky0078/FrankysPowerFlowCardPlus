@@ -306,10 +306,4 @@ export const frankyBatteryStyles = css`
   .franky-battery-total {
     padding: 0 12px 12px;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .franky-battery-dot,
-    .franky-battery-flow-dot {
-      display: none;
-    }
-  }
 `;
