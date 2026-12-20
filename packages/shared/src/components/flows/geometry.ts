@@ -224,6 +224,22 @@ export type FlowPaths = {
 
 const flowLine = (path: Path): FlowLine => ({ d: toD(path), reversed: toD(reverse(path)) });
 
+/** Two original elbows joined at their horizontal midline, between vertical battery ports. */
+export const batteryBranchLine = (start: Point, end: Point, scale: number): FlowLine => {
+  const middle = nominalRing((start.x + end.x) / 2, (start.y + end.y) / 2);
+  const from = nominalRing(start.x, start.y);
+  const to = nominalRing(end.x, end.y);
+  const room = Math.abs(middle.cx - start.x) - MIN_STRAIGHT;
+  const height = Math.abs(middle.cy - start.y) - MIN_STRAIGHT;
+  const size = Math.max(0, Math.min(scale, room / CURVE_WIDTH, height / CURVE_WIDTH));
+  if (size === 0) {
+    return flowLine({ start, segments: [{ to: end }] });
+  }
+  const first = elbow(from, middle, start.x, middle.cy, CURVE_WIDTH * size, size);
+  const second = reverse(elbow(to, middle, end.x, middle.cy, CURVE_WIDTH * size, size));
+  return flowLine({ start: first.start, segments: [...first.segments, ...second.segments] });
+};
+
 /**
  * An elbow line from `from` into `to`, cut at both rings: down (or up) at `x`, a curve `curve`
  * units tall, across at `y`. The curve keeps the card's scale unless that would bring it closer
