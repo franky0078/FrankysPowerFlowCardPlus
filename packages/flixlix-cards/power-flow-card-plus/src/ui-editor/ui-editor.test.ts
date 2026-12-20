@@ -730,7 +730,6 @@ const openBattery = async (entities: Record<string, unknown>) => {
 describe("multi-battery editor", () => {
   afterEach(() => document.body.replaceChildren());
 
-
   test("copies a legacy battery, edits signed and split sensors, switches mode and removes entries", async () => {
     const { editor, lastConfig } = await openBattery({
       battery: { name: "Balcony", entity: "sensor.old", state_of_charge: "sensor.soc" },
@@ -743,9 +742,9 @@ describe("multi-battery editor", () => {
     });
     expect(lastConfig()?.entities.batteries).toHaveLength(2);
     const edit = (index: number, value: object) => {
- const rows = editor.shadowRoot?.querySelectorAll(".franky-battery-editor-row ha-form");
- rows?.[index]?.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
-};
+      const rows = editor.shadowRoot?.querySelectorAll(".franky-battery-editor-row ha-form");
+      rows?.[index]?.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
+    };
     edit(0, { name: "Balcony", power: "sensor.b1", capacity_kwh: 6 });
     await editor.updateComplete;
     edit(1, {
@@ -779,7 +778,10 @@ describe("multi-battery editor", () => {
       query(editor, ".franky-battery-editor > button").click();
       await editor.updateComplete;
     };
-    await add(); await add(); await add(); await add();
+    await add();
+    await add();
+    await add();
+    await add();
     expect(lastConfig()?.entities.batteries).toHaveLength(4);
     expect(editor.shadowRoot?.querySelector(".franky-battery-editor > button")).toBeNull();
     query(editor, ".franky-battery-editor-row ha-form").dispatchEvent(

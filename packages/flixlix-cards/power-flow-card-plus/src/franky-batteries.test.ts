@@ -83,7 +83,9 @@ describe("multiple battery power", () => {
   test("four batteries are supported, duplicates and more than four are rejected", () => {
     const batteries = [1, 2, 3, 4].map((id) => ({ entity: String(id) }));
     expect(configuredBatteries(batteries)).toHaveLength(4);
-    expect(() => configuredBatteries([...batteries, { entity: "5" }])).toThrow("Frankys Power Flow Card Plus supports up to four batteries.");
+    expect(() => configuredBatteries([...batteries, { entity: "5" }])).toThrow(
+      "Frankys Power Flow Card Plus supports up to four batteries."
+    );
     expect(() => configuredBatteries([{ entity: "balcony" }, { entity: "balcony" }])).toThrow();
     expect(configuredBatteries([{}, { entity: "garage" }])).toHaveLength(1);
   });

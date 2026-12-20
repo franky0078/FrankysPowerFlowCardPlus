@@ -1,10 +1,7 @@
 import { flowRateModel } from "@flixlix-cards/shared/card-state";
 import localize from "@flixlix-cards/shared/i18n";
 import { fireEvent } from "@flixlix-cards/shared/ha/common/dom/fire-event";
-import {
-  type ConfigPage,
-  type PowerFlowCardPlusConfig,
-} from "@flixlix-cards/shared/types";
+import { type ConfigPage, type PowerFlowCardPlusConfig } from "@flixlix-cards/shared/types";
 import { defineEditorElements } from "@flixlix-cards/shared/ui-editor/components/define-editor-elements";
 import {
   computeEditorLabel,
@@ -314,7 +311,9 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
   }
 
   private _renderMultiBatteryEditor() {
-    if (!this._config) { return nothing; }
+    if (!this._config) {
+      return nothing;
+    }
     return renderMultiBatteryEditor(this._config, this.hass, (config) => {
       this._config = config;
       fireEvent(this, "config-changed", { config });

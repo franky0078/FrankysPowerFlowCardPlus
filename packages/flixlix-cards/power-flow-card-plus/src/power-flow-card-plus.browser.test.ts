@@ -1315,16 +1315,16 @@ describe("custom CSS", () => {
 });
 
 const multiBatteryHass = () =>
-    fakeHass({
-      states: {
-        "sensor.grid": "0",
-        "sensor.solar": "1000",
-        "sensor.b1": "-500",
-        "sensor.b2": "300",
-        "sensor.s1": "80",
-        "sensor.s2": "60",
-      },
-    });
+  fakeHass({
+    states: {
+      "sensor.grid": "0",
+      "sensor.solar": "1000",
+      "sensor.b1": "-500",
+      "sensor.b2": "300",
+      "sensor.s1": "80",
+      "sensor.s2": "60",
+    },
+  });
 
 describe("Franky's battery nodes", () => {
   const config = {

@@ -56,7 +56,9 @@ export const batteryDetails = (
   animate: boolean,
   layout: { width: number; battery?: { cx: number } } | undefined
 ) => {
-  if (batteries.length === 0) { return nothing; }
+  if (batteries.length === 0) {
+    return nothing;
+  }
   const labels = batteryLabels(language);
   const total = summarizeBatteries(batteries);
   if (config.battery_mode === "combined") {

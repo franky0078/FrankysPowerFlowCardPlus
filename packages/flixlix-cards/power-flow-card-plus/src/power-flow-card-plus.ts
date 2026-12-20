@@ -178,7 +178,9 @@ export class PowerFlowCardPlus extends LitElement {
     const language = this.hass.locale?.language;
     const readNumber = (entity: string) => {
       const value = this.hass.states[entity]?.state;
-      if (value === undefined || value.trim() === "") { return null; }
+      if (value === undefined || value.trim() === "") {
+        return null;
+      }
       const number = Number(value);
       return Number.isFinite(number) ? number : null;
     };

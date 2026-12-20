@@ -36,17 +36,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Format diagnostic (temporary)
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          pnpm format
-          git diff --name-only -z | while IFS= read -r -d '' file; do
-            printf 'FRANKY_FORMAT %s ' "$file"
-            gzip -c "$file" | base64 -w0
-            printf '\n'
-          done
-
       - run: pnpm --filter power-flow-card-plus typecheck
 
       - name: Unit tests and coverage
