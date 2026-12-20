@@ -131,8 +131,7 @@ export const flowCard = (
         ${cardState.layout.showBottomRow ? rowGap : nothing} ${bottomRow(rows)}
         ${flowElement(cardState, config, flowLayout)}
       </div>
-      ${batteryDetails ?? nothing}
-      ${cardButtonsElement(main, config, hass)}
+      ${batteryDetails ?? nothing} ${cardButtonsElement(main, config, hass)}
     </ha-card>
   `;
 };

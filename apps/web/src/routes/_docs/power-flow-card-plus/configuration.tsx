@@ -9,7 +9,8 @@ export const Route = createFileRoute("/_docs/power-flow-card-plus/configuration"
         Franky&apos;s fork supports up to four independent batteries. See the{" "}
         <a href="https://github.com/franky0078/FrankysPowerFlowCardPlus#two-growatt-compatible-battery-systems">
           multi-battery configuration
-        </a>.
+        </a>
+        .
       </p>
       <ConfigurationPage cardKey="power" />
     </>

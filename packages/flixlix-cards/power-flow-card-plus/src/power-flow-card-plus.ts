@@ -33,7 +33,15 @@ import { LitElement, nothing, type PropertyValues, type TemplateResult } from "l
 import { customElement, property, state } from "lit/decorators.js";
 import { version } from "../package.json";
 import { PowerFlowCardPlusEditor } from "./ui-editor/ui-editor";
-import { batteryIconForSoc, batteryLabels, batteryPowerEntities, configuredBatteries, readBattery, summarizeBatteries, type BatteryReading } from "./franky-batteries";
+import {
+  batteryIconForSoc,
+  batteryLabels,
+  batteryPowerEntities,
+  configuredBatteries,
+  readBattery,
+  summarizeBatteries,
+  type BatteryReading,
+} from "./franky-batteries";
 import { batteryDetails, frankyBatteryStyles, stateOfChargeText } from "./franky-battery-details";
 
 registerCustomCard({
@@ -148,7 +156,15 @@ export class PowerFlowCardPlus extends LitElement {
     return cardShouldUpdate(
       changedProps,
       this.hass,
-      this._config ? [...watchedEntities(this._config), ...this._batteries.flatMap((battery) => [...batteryPowerEntities(battery), ...(battery.state_of_charge ? [battery.state_of_charge] : [])])] : []
+      this._config
+        ? [
+            ...watchedEntities(this._config),
+            ...this._batteries.flatMap((battery) => [
+              ...batteryPowerEntities(battery),
+              ...(battery.state_of_charge ? [battery.state_of_charge] : []),
+            ]),
+          ]
+        : []
     );
   }
 
@@ -167,7 +183,11 @@ export class PowerFlowCardPlus extends LitElement {
     };
     const readWatts = wattsReader(this.hass);
     this._batteryReadings = this._batteries.map((battery) =>
-      readBattery(battery, (entity) => readNumber(entity) === null ? null : readWatts(entity), readNumber)
+      readBattery(
+        battery,
+        (entity) => (readNumber(entity) === null ? null : readWatts(entity)),
+        readNumber
+      )
     );
     const readings = powerReadings(this.hass, this._config);
     const summary = summarizeBatteries(this._batteryReadings);
@@ -175,10 +195,12 @@ export class PowerFlowCardPlus extends LitElement {
     this._cardState = computeCardState({
       config: this._config,
       hass: this.hass,
-      readings: hasBatteries ? {
-        ...readings,
-        battery: { kind: "split", into: summary.netCharge, outOf: summary.netDischarge },
-      } : readings,
+      readings: hasBatteries
+        ? {
+            ...readings,
+            battery: { kind: "split", into: summary.netCharge, outOf: summary.netDischarge },
+          }
+        : readings,
       templates: this._templates.templates(this._config),
       conditionContext: this._conditions.context,
       width: this._width.width,
@@ -210,7 +232,14 @@ export class PowerFlowCardPlus extends LitElement {
       this.hass,
       "power-flow-card-plus",
       this._flowLayout.layout,
-      batteryDetails(this._batteryReadings, this._config, this._actions, this.hass.locale?.language, cardState.animate, this._flowLayout.layout)
+      batteryDetails(
+        this._batteryReadings,
+        this._config,
+        this._actions,
+        this.hass.locale?.language,
+        cardState.animate,
+        this._flowLayout.layout
+      )
     );
   }
 

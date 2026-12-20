@@ -736,19 +736,31 @@ describe("multi-battery editor", () => {
     });
     query(editor, ".franky-battery-editor > button").click();
     await editor.updateComplete;
-    expect(lastConfig()?.entities.batteries?.[0]).toMatchObject({ name: "Balcony", entity: "sensor.old" });
+    expect(lastConfig()?.entities.batteries?.[0]).toMatchObject({
+      name: "Balcony",
+      entity: "sensor.old",
+    });
     expect(lastConfig()?.entities.batteries).toHaveLength(2);
     const edit = (index: number, value: object) =>
-      editor.shadowRoot?.querySelectorAll(".franky-battery-editor-row ha-form")[index]?.dispatchEvent(
-        new CustomEvent("value-changed", { detail: { value } })
-      );
+      editor.shadowRoot
+        ?.querySelectorAll(".franky-battery-editor-row ha-form")
+        [index]?.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
     edit(0, { name: "Balcony", power: "sensor.b1", capacity_kwh: 6 });
     await editor.updateComplete;
-    edit(1, { name: "Garage", charge: "sensor.charge", discharge: "sensor.discharge", capacity_kwh: 4 });
+    edit(1, {
+      name: "Garage",
+      charge: "sensor.charge",
+      discharge: "sensor.discharge",
+      capacity_kwh: 4,
+    });
     await editor.updateComplete;
     expect(lastConfig()?.entities.batteries).toEqual([
       { name: "Balcony", entity: "sensor.b1", capacity_kwh: 6 },
-      { name: "Garage", entity: { production: "sensor.charge", consumption: "sensor.discharge" }, capacity_kwh: 4 },
+      {
+        name: "Garage",
+        entity: { production: "sensor.charge", consumption: "sensor.discharge" },
+        capacity_kwh: 4,
+      },
     ]);
     query(editor, ".franky-battery-editor > ha-form").dispatchEvent(
       new CustomEvent("value-changed", { detail: { value: { battery_mode: "combined" } } })

@@ -1326,10 +1326,17 @@ describe("Franky's battery nodes", () => {
       ],
     },
   };
-  const hass = () => fakeHass({ states: {
-    "sensor.grid": "0", "sensor.solar": "1000", "sensor.b1": "-500", "sensor.b2": "300",
-    "sensor.s1": "80", "sensor.s2": "60",
-  } });
+  const hass = () =>
+    fakeHass({
+      states: {
+        "sensor.grid": "0",
+        "sensor.solar": "1000",
+        "sensor.b1": "-500",
+        "sensor.b2": "300",
+        "sensor.s1": "80",
+        "sensor.s2": "60",
+      },
+    });
   test("shows separate battery percentages, opposite directions and net power", async () => {
     const { root } = await mountCard(PowerFlowCardPlus, config, hass(), { width: 350 });
     const nodes = root.querySelectorAll(".franky-battery-node");
@@ -1343,7 +1350,11 @@ describe("Franky's battery nodes", () => {
     expect(root.querySelector("#battery-state-of-charge-text")?.textContent).toContain("72 %");
   });
   test("combined mode hides separate nodes and retains the capacity weighted SOC", async () => {
-    const { root } = await mountCard(PowerFlowCardPlus, { ...config, battery_mode: "combined" }, hass());
+    const { root } = await mountCard(
+      PowerFlowCardPlus,
+      { ...config, battery_mode: "combined" },
+      hass()
+    );
     expect(root.querySelectorAll(".franky-battery-node")).toHaveLength(0);
     expect(root.querySelector("#battery-state-of-charge-text")?.textContent).toContain("72 %");
   });

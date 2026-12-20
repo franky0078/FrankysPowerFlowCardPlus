@@ -13,8 +13,9 @@ export type BatteryReading = {
 
 export const batteryPowerEntities = (battery: FrankyBattery): string[] => {
   const entity = battery.entity;
-  return (typeof entity === "string" ? [entity] : [entity?.production, entity?.consumption])
-    .filter((id): id is string => !!id);
+  return (typeof entity === "string" ? [entity] : [entity?.production, entity?.consumption]).filter(
+    (id): id is string => !!id
+  );
 };
 
 export const configuredBatteries = (batteries: FrankyBattery[] | undefined): FrankyBattery[] => {
@@ -52,7 +53,10 @@ export const readBattery = (
     discharge = positive(signed, tolerance);
   } else {
     charge = positive(entity?.production ? finite(readPower(entity.production)) : 0, tolerance);
-    discharge = positive(entity?.consumption ? finite(readPower(entity.consumption)) : 0, tolerance);
+    discharge = positive(
+      entity?.consumption ? finite(readPower(entity.consumption)) : 0,
+      tolerance
+    );
   }
   const rawSoc = config.state_of_charge ? finite(readSoc(config.state_of_charge)) : null;
   const soc = rawSoc !== null && rawSoc >= 0 && rawSoc <= 100 ? rawSoc : null;
@@ -75,28 +79,39 @@ export const readBattery = (
 export const summarizeBatteries = (batteries: readonly BatteryReading[]) => {
   const charge = batteries.reduce((sum, battery) => sum + (battery.charge ?? 0), 0);
   const discharge = batteries.reduce((sum, battery) => sum + (battery.discharge ?? 0), 0);
-  const completePower = batteries.every((battery) =>
-    battery.charge !== null && battery.discharge !== null
+  const completePower = batteries.every(
+    (battery) => battery.charge !== null && battery.discharge !== null
   );
-  const anyPower = batteries.some((battery) =>
-    (typeof battery.config.entity === "string" && battery.charge !== null) ||
-    (typeof battery.config.entity === "object" &&
-      ((!!battery.config.entity.production && battery.charge !== null) ||
-        (!!battery.config.entity.consumption && battery.discharge !== null)))
+  const anyPower = batteries.some(
+    (battery) =>
+      (typeof battery.config.entity === "string" && battery.charge !== null) ||
+      (typeof battery.config.entity === "object" &&
+        ((!!battery.config.entity.production && battery.charge !== null) ||
+          (!!battery.config.entity.consumption && battery.discharge !== null)))
   );
   const completeSoc = batteries.length > 0 && batteries.every((battery) => battery.soc !== null);
-  const completeCapacity = batteries.length > 0 && batteries.every((battery) => battery.capacity !== null);
-  const capacity = completeCapacity ? batteries.reduce((sum, battery) => sum + (battery.capacity ?? 0), 0) : null;
-  const stored = completeSoc && completeCapacity
-    ? batteries.reduce((sum, battery) => sum + (battery.stored ?? 0), 0)
+  const completeCapacity =
+    batteries.length > 0 && batteries.every((battery) => battery.capacity !== null);
+  const capacity = completeCapacity
+    ? batteries.reduce((sum, battery) => sum + (battery.capacity ?? 0), 0)
     : null;
+  const stored =
+    completeSoc && completeCapacity
+      ? batteries.reduce((sum, battery) => sum + (battery.stored ?? 0), 0)
+      : null;
   const soc = completeSoc
     ? stored !== null && capacity !== null
       ? (stored / capacity) * 100
       : batteries.reduce((sum, battery) => sum + (battery.soc ?? 0), 0) / batteries.length
     : null;
   return {
-    charge, discharge, capacity, stored, soc, completePower, anyPower,
+    charge,
+    discharge,
+    capacity,
+    stored,
+    soc,
+    completePower,
+    anyPower,
     // Only the net exchange crosses the shared battery bus; the branch readings retain both directions.
     netCharge: Math.max(0, charge - discharge),
     netDischarge: Math.max(0, discharge - charge),
@@ -104,12 +119,43 @@ export const summarizeBatteries = (batteries: readonly BatteryReading[]) => {
 };
 
 export const batteryIconForSoc = (soc: number | null): string =>
-  soc === null ? "mdi:battery-unknown" : soc > 72 ? "mdi:battery-high" :
-    soc > 44 ? "mdi:battery-medium" : soc > 16 ? "mdi:battery-low" : "mdi:battery-outline";
+  soc === null
+    ? "mdi:battery-unknown"
+    : soc > 72
+      ? "mdi:battery-high"
+      : soc > 44
+        ? "mdi:battery-medium"
+        : soc > 16
+          ? "mdi:battery-low"
+          : "mdi:battery-outline";
 
 export const batteryLabels = (language: string | undefined) => {
   const german = language?.startsWith("de");
   return german
-    ? { total: "Speicher gesamt", partial: "Teilwerte", battery: "Speicher", charge: "Laden", discharge: "Entladen", unavailable: "Nicht verfügbar", stored: "Gespeichert", separate: "Einzeln", combined: "Kombiniert", add: "Speicher hinzufügen", remove: "Entfernen" }
-    : { total: "Total storage", partial: "Partial readings", battery: "Battery", charge: "Charging", discharge: "Discharging", unavailable: "Unavailable", stored: "Stored", separate: "Separate", combined: "Combined", add: "Add battery", remove: "Remove" };
+    ? {
+        total: "Speicher gesamt",
+        partial: "Teilwerte",
+        battery: "Speicher",
+        charge: "Laden",
+        discharge: "Entladen",
+        unavailable: "Nicht verfügbar",
+        stored: "Gespeichert",
+        separate: "Einzeln",
+        combined: "Kombiniert",
+        add: "Speicher hinzufügen",
+        remove: "Entfernen",
+      }
+    : {
+        total: "Total storage",
+        partial: "Partial readings",
+        battery: "Battery",
+        charge: "Charging",
+        discharge: "Discharging",
+        unavailable: "Unavailable",
+        stored: "Stored",
+        separate: "Separate",
+        combined: "Combined",
+        add: "Add battery",
+        remove: "Remove",
+      };
 };

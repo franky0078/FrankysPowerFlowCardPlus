@@ -1,6 +1,12 @@
 import { type CardMainContext, type PowerFlowCardPlusConfig } from "@flixlix-cards/shared/types";
 import { css, html, nothing, svg } from "lit";
-import { batteryIconForSoc, batteryLabels, batteryPowerEntities, type BatteryReading, summarizeBatteries } from "./franky-batteries";
+import {
+  batteryIconForSoc,
+  batteryLabels,
+  batteryPowerEntities,
+  type BatteryReading,
+  summarizeBatteries,
+} from "./franky-batteries";
 
 const chargeColor = "var(--energy-battery-in-color, #d35e99)";
 const dischargeColor = "var(--energy-battery-out-color, #35a89b)";
@@ -12,9 +18,11 @@ export const stateOfChargeText = (soc: number | null, language: string | undefin
   soc === null ? "—" : `${numberText(soc, language, 0)} %`;
 
 const powerText = (value: number | null, language: string | undefined) =>
-  value === null ? "—" : value >= 1000
-    ? `${numberText(value / 1000, language, 2)} kW`
-    : `${numberText(value, language, 0)} W`;
+  value === null
+    ? "—"
+    : value >= 1000
+      ? `${numberText(value / 1000, language, 2)} kW`
+      : `${numberText(value, language, 0)} W`;
 
 const energyText = (value: number, language: string | undefined) =>
   `${numberText(value, language, 2)} kWh`;
@@ -29,10 +37,14 @@ const branch = (path: string, value: number | null, color: string, animate: bool
   const active = (value ?? 0) > 0;
   return svg`
     <path d=${path} stroke=${active ? color : "var(--divider-color)"} stroke-width="1.5" fill="none"></path>
-    ${active && animate ? svg`
+    ${
+      active && animate
+        ? svg`
       <circle class="franky-battery-dot" r="3" fill=${color}>
         <animateMotion path=${path} dur=${`${Math.max(0.75, Math.min(6, 6 - (value ?? 0) / 500))}s`} repeatCount="indefinite"></animateMotion>
-      </circle>` : nothing}
+      </circle>`
+        : nothing
+    }
   `;
 };
 
@@ -48,17 +60,27 @@ export const batteryDetails = (
   const labels = batteryLabels(language);
   const total = summarizeBatteries(batteries);
   if (config.battery_mode === "combined") {
-    return total.stored === null || total.capacity === null ? nothing : html`
-      <div class="franky-battery-total">${labels.stored}: ${energyText(total.stored, language)} / ${energyText(total.capacity, language)}</div>
-    `;
+    return total.stored === null || total.capacity === null
+      ? nothing
+      : html`
+          <div class="franky-battery-total">
+            ${labels.stored}: ${energyText(total.stored, language)} /
+            ${energyText(total.capacity, language)}
+          </div>
+        `;
   }
   const width = Math.max(1, layout?.width ?? 320);
   const start = layout?.battery?.cx ?? width / 2;
   return html`
     <section class="franky-battery-details" aria-label=${labels.battery}>
-      <svg class="franky-battery-branches" viewBox=${`0 0 ${width} 36`} preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        class="franky-battery-branches"
+        viewBox=${`0 0 ${width} 36`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         ${batteries.map((battery, index) => {
-          const end = width * (index + 0.5) / batteries.length;
+          const end = (width * (index + 0.5)) / batteries.length;
           const charging = (battery.charge ?? 0) > 0;
           const discharging = (battery.discharge ?? 0) > 0;
           const both = charging && discharging;
@@ -72,16 +94,31 @@ export const batteryDetails = (
         ${batteries.map((battery, index) => {
           const name = battery.config.name || `${labels.battery} ${index + 1}`;
           const target = battery.config.state_of_charge || batteryPowerEntities(battery.config)[0];
-          const color = battery.config.color ?? ((battery.charge ?? 0) > 0 ? chargeColor : (battery.discharge ?? 0) > 0 ? dischargeColor : "var(--divider-color)");
+          const color =
+            battery.config.color ??
+            ((battery.charge ?? 0) > 0
+              ? chargeColor
+              : (battery.discharge ?? 0) > 0
+                ? dischargeColor
+                : "var(--divider-color)");
           return html`
             <div class="franky-battery-node">
-              <button type="button" class="franky-battery-circle" style=${`--franky-battery-color: ${color}`}
-                aria-label=${name} ?disabled=${!config.clickable_entities || !target}
-                @click=${(event: MouseEvent) => actions.onEntityClick(event, undefined, target)}>
+              <button
+                type="button"
+                class="franky-battery-circle"
+                style=${`--franky-battery-color: ${color}`}
+                aria-label=${name}
+                ?disabled=${!config.clickable_entities || !target}
+                @click=${(event: MouseEvent) => actions.onEntityClick(event, undefined, target)}
+              >
                 <span class="franky-battery-soc">${stateOfChargeText(battery.soc, language)}</span>
                 <ha-icon .icon=${battery.config.icon || batteryIconForSoc(battery.soc)}></ha-icon>
-                <span class="franky-battery-charge" title=${labels.charge}>↓ ${powerText(battery.charge, language)}</span>
-                <span class="franky-battery-discharge" title=${labels.discharge}>↑ ${powerText(battery.discharge, language)}</span>
+                <span class="franky-battery-charge" title=${labels.charge}
+                  >↓ ${powerText(battery.charge, language)}</span
+                >
+                <span class="franky-battery-discharge" title=${labels.discharge}
+                  >↑ ${powerText(battery.discharge, language)}</span
+                >
               </button>
               <span class="franky-battery-name">${name}</span>
               ${battery.capacity !== null ? html`<span class="franky-battery-capacity">${battery.stored === null ? "—" : energyText(battery.stored, language)} / ${energyText(battery.capacity, language)}</span>` : nothing}
@@ -94,19 +131,85 @@ export const batteryDetails = (
 };
 
 export const frankyBatteryStyles = css`
-  .franky-battery-details { padding: 0 0 12px; }
-  .franky-battery-branches { display: block; width: 100%; height: 36px; overflow: visible; }
-  .franky-battery-row { display: grid; grid-template-columns: repeat(var(--franky-battery-count), minmax(0, 1fr)); gap: 2px; }
-  .franky-battery-node { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
-  .franky-battery-circle { width: min(94px, 94%); aspect-ratio: 1; border: 2px solid var(--franky-battery-color); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding: 3px; font: inherit; color: var(--primary-text-color); background: transparent; cursor: pointer; gap: 0; }
-  .franky-battery-circle:disabled { cursor: default; opacity: 1; }
-  .franky-battery-circle ha-icon { --mdc-icon-size: 17px; }
-  .franky-battery-soc { font-size: 13px; font-weight: 600; }
-  .franky-battery-charge, .franky-battery-discharge { font-size: 11px; line-height: 1.15; white-space: nowrap; }
-  .franky-battery-charge { color: var(--energy-battery-in-color, #d35e99); }
-  .franky-battery-discharge { color: var(--energy-battery-out-color, #35a89b); }
-  .franky-battery-name { font-size: 12px; overflow-wrap: anywhere; }
-  .franky-battery-capacity, .franky-battery-total { font-size: 11px; color: var(--secondary-text-color); text-align: center; overflow-wrap: anywhere; }
-  .franky-battery-total { padding: 0 12px 12px; }
-  @media (prefers-reduced-motion: reduce) { .franky-battery-dot { display: none; } }
+  .franky-battery-details {
+    padding: 0 0 12px;
+  }
+  .franky-battery-branches {
+    display: block;
+    width: 100%;
+    height: 36px;
+    overflow: visible;
+  }
+  .franky-battery-row {
+    display: grid;
+    grid-template-columns: repeat(var(--franky-battery-count), minmax(0, 1fr));
+    gap: 2px;
+  }
+  .franky-battery-node {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    text-align: center;
+  }
+  .franky-battery-circle {
+    width: min(94px, 94%);
+    aspect-ratio: 1;
+    border: 2px solid var(--franky-battery-color);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 3px;
+    font: inherit;
+    color: var(--primary-text-color);
+    background: transparent;
+    cursor: pointer;
+    gap: 0;
+  }
+  .franky-battery-circle:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+  .franky-battery-circle ha-icon {
+    --mdc-icon-size: 17px;
+  }
+  .franky-battery-soc {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .franky-battery-charge,
+  .franky-battery-discharge {
+    font-size: 11px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .franky-battery-charge {
+    color: var(--energy-battery-in-color, #d35e99);
+  }
+  .franky-battery-discharge {
+    color: var(--energy-battery-out-color, #35a89b);
+  }
+  .franky-battery-name {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .franky-battery-capacity,
+  .franky-battery-total {
+    font-size: 11px;
+    color: var(--secondary-text-color);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .franky-battery-total {
+    padding: 0 12px 12px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .franky-battery-dot {
+      display: none;
+    }
+  }
 `;

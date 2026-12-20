@@ -1,7 +1,11 @@
 import { flowRateModel } from "@flixlix-cards/shared/card-state";
 import localize from "@flixlix-cards/shared/i18n";
 import { fireEvent } from "@flixlix-cards/shared/ha/common/dom/fire-event";
-import { type ConfigPage, type FrankyBattery, type PowerFlowCardPlusConfig } from "@flixlix-cards/shared/types";
+import {
+  type ConfigPage,
+  type FrankyBattery,
+  type PowerFlowCardPlusConfig,
+} from "@flixlix-cards/shared/types";
 import { defineEditorElements } from "@flixlix-cards/shared/ui-editor/components/define-editor-elements";
 import {
   computeEditorLabel,
@@ -321,14 +325,17 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
     const current = this._config?.entities.batteries ?? [];
     const legacy = this._config?.entities.battery;
     if (current.length === 0 && legacy?.entity) {
-      this._setBatteries([{
-        name: typeof legacy.name === "string" ? legacy.name : undefined,
-        entity: legacy.entity,
-        state_of_charge: legacy.state_of_charge,
-        invert_state: legacy.invert_state,
-        display_zero_tolerance: legacy.display_zero_tolerance,
-        icon: legacy.icon,
-      }, {}]);
+      this._setBatteries([
+        {
+          name: typeof legacy.name === "string" ? legacy.name : undefined,
+          entity: legacy.entity,
+          state_of_charge: legacy.state_of_charge,
+          invert_state: legacy.invert_state,
+          display_zero_tolerance: legacy.display_zero_tolerance,
+          icon: legacy.icon,
+        },
+        {},
+      ]);
     } else if (current.length < 4) {
       this._setBatteries([...current, {}]);
     }
@@ -342,49 +349,128 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
     const labels = batteryLabels(language);
     const schema = [
       { name: "name", label: de ? "Name" : "Name", selector: { text: {} } },
-      { name: "power", label: de ? "Leistung (vorzeichenbehaftet)" : "Signed power", selector: { entity: {} } },
-      { name: "charge", label: de ? "Ladeleistung (alternativ)" : "Charge power (alternative)", selector: { entity: {} } },
-      { name: "discharge", label: de ? "Entladeleistung (alternativ)" : "Discharge power (alternative)", selector: { entity: {} } },
-      { name: "state_of_charge", label: de ? "Ladezustand (%)" : "State of charge (%)", selector: { entity: {} } },
-      { name: "capacity_kwh", label: de ? "Kapazität (kWh)" : "Capacity (kWh)", selector: { number: { min: 0.1, max: 10000, step: 0.1, mode: "box" } } },
-      { name: "invert_state", label: de ? "Vorzeichen umkehren" : "Invert signed power", selector: { boolean: {} } },
-      { name: "color", label: de ? "Farbe (CSS / Hex)" : "Color (CSS / hex)", selector: { text: {} } },
+      {
+        name: "power",
+        label: de ? "Leistung (vorzeichenbehaftet)" : "Signed power",
+        selector: { entity: {} },
+      },
+      {
+        name: "charge",
+        label: de ? "Ladeleistung (alternativ)" : "Charge power (alternative)",
+        selector: { entity: {} },
+      },
+      {
+        name: "discharge",
+        label: de ? "Entladeleistung (alternativ)" : "Discharge power (alternative)",
+        selector: { entity: {} },
+      },
+      {
+        name: "state_of_charge",
+        label: de ? "Ladezustand (%)" : "State of charge (%)",
+        selector: { entity: {} },
+      },
+      {
+        name: "capacity_kwh",
+        label: de ? "Kapazität (kWh)" : "Capacity (kWh)",
+        selector: { number: { min: 0.1, max: 10000, step: 0.1, mode: "box" } },
+      },
+      {
+        name: "invert_state",
+        label: de ? "Vorzeichen umkehren" : "Invert signed power",
+        selector: { boolean: {} },
+      },
+      {
+        name: "color",
+        label: de ? "Farbe (CSS / Hex)" : "Color (CSS / hex)",
+        selector: { text: {} },
+      },
       { name: "icon", label: de ? "Symbol" : "Icon", selector: { icon: {} } },
-      { name: "display_zero_tolerance", label: de ? "Nulltoleranz (W)" : "Zero tolerance (W)", selector: { number: { min: 0, max: 1000, step: 1, mode: "box" } } },
+      {
+        name: "display_zero_tolerance",
+        label: de ? "Nulltoleranz (W)" : "Zero tolerance (W)",
+        selector: { number: { min: 0, max: 1000, step: 1, mode: "box" } },
+      },
     ];
     return html`
       <section class="franky-battery-editor">
         <h3>${de ? "Mehrere Batteriespeicher" : "Multiple batteries"}</h3>
-        <p>${de ? "Sobald ein zusätzlicher Speicher konfiguriert ist, ersetzt die Liste die Einzelbatterie oben. Je Speicher entweder einen vorzeichenbehafteten Sensor oder separate Lade- und Entladesensoren wählen." : "Once a battery in this list has a power sensor, the list replaces the single battery above. Use one signed sensor or separate charge and discharge sensors per battery."}</p>
-        ${batteries.length ? html`
-          <ha-form .hass=${this.hass}
-            .data=${{ battery_mode: this._config.battery_mode ?? "separate" }}
-            .schema=${[{ name: "battery_mode", label: de ? "Darstellung" : "Display", selector: { select: { options: [{ value: "separate", label: labels.separate }, { value: "combined", label: labels.combined }] } } }]}
-            .computeLabel=${(field: { name: string; label?: string }) => field.label ?? field.name}
-            @value-changed=${(event: ValueChangedEvent<{ battery_mode: "separate" | "combined" }>) => {
-              if (!this._config) return;
-              const config = { ...this._config, battery_mode: event.detail.value.battery_mode };
-              this._config = config;
-              fireEvent(this, "config-changed", { config });
-            }}></ha-form>
-        ` : nothing}
+        <p>
+          ${de ? "Sobald ein zusätzlicher Speicher konfiguriert ist, ersetzt die Liste die Einzelbatterie oben. Je Speicher entweder einen vorzeichenbehafteten Sensor oder separate Lade- und Entladesensoren wählen." : "Once a battery in this list has a power sensor, the list replaces the single battery above. Use one signed sensor or separate charge and discharge sensors per battery."}
+        </p>
+        ${
+          batteries.length
+            ? html`
+                <ha-form
+                  .hass=${this.hass}
+                  .data=${{ battery_mode: this._config.battery_mode ?? "separate" }}
+                  .schema=${[
+                    {
+                      name: "battery_mode",
+                      label: de ? "Darstellung" : "Display",
+                      selector: {
+                        select: {
+                          options: [
+                            { value: "separate", label: labels.separate },
+                            { value: "combined", label: labels.combined },
+                          ],
+                        },
+                      },
+                    },
+                  ]}
+                  .computeLabel=${(field: { name: string; label?: string }) => field.label ?? field.name}
+                  @value-changed=${(
+                    event: ValueChangedEvent<{ battery_mode: "separate" | "combined" }>
+                  ) => {
+                    if (!this._config) return;
+                    const config = {
+                      ...this._config,
+                      battery_mode: event.detail.value.battery_mode,
+                    };
+                    this._config = config;
+                    fireEvent(this, "config-changed", { config });
+                  }}
+                ></ha-form>
+              `
+            : nothing
+        }
         ${batteries.map((battery, index) => {
           const { entity, ...options } = battery;
-          return html`
-            <div class="franky-battery-editor-row">
-              <div class="config-header">
-                <strong>${labels.battery} ${index + 1}</strong>
-                <button type="button" class="legacy-fields-alert-button" @click=${() => this._setBatteries(batteries.filter((_, position) => position !== index))}>${labels.remove}</button>
-              </div>
-              <ha-form .hass=${this.hass} .schema=${schema}
-                .computeLabel=${(field: { name: string; label?: string }) => field.label ?? field.name}
-                .data=${{ ...options, power: typeof entity === "string" ? entity : undefined, charge: typeof entity === "object" ? entity.production : undefined, discharge: typeof entity === "object" ? entity.consumption : undefined }}
-                @value-changed=${(event: ValueChangedEvent<FrankyBattery & {power?: string; charge?: string; discharge?: string}>) => {
-                  const { power, charge, discharge, ...next } = event.detail.value;
-                  const updated = { ...next, entity: power || (charge || discharge ? { production: charge, consumption: discharge } : undefined) };
-                  this._setBatteries(batteries.map((value, position) => position === index ? updated : value));
-                }}></ha-form>
-            </div>`;
+          return html` <div class="franky-battery-editor-row">
+            <div class="config-header">
+              <strong>${labels.battery} ${index + 1}</strong>
+              <button
+                type="button"
+                class="legacy-fields-alert-button"
+                @click=${() => this._setBatteries(batteries.filter((_, position) => position !== index))}
+              >
+                ${labels.remove}
+              </button>
+            </div>
+            <ha-form
+              .hass=${this.hass}
+              .schema=${schema}
+              .computeLabel=${(field: { name: string; label?: string }) => field.label ?? field.name}
+              .data=${{ ...options, power: typeof entity === "string" ? entity : undefined, charge: typeof entity === "object" ? entity.production : undefined, discharge: typeof entity === "object" ? entity.consumption : undefined }}
+              @value-changed=${(
+                event: ValueChangedEvent<
+                  FrankyBattery & { power?: string; charge?: string; discharge?: string }
+                >
+              ) => {
+                const { power, charge, discharge, ...next } = event.detail.value;
+                const updated = {
+                  ...next,
+                  entity:
+                    power ||
+                    (charge || discharge
+                      ? { production: charge, consumption: discharge }
+                      : undefined),
+                };
+                this._setBatteries(
+                  batteries.map((value, position) => (position === index ? updated : value))
+                );
+              }}
+            ></ha-form>
+          </div>`;
         })}
         ${batteries.length < 4 ? html`<button type="button" class="legacy-fields-alert-button" @click=${this._addBattery}>${labels.add}</button>` : nothing}
       </section>
@@ -434,10 +520,25 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
         width: 100%;
       }
 
-      .franky-battery-editor { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-      .franky-battery-editor h3, .franky-battery-editor p { margin: 0; }
-      .franky-battery-editor-row { border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px; }
-      .franky-battery-editor button { align-self: flex-start; cursor: pointer; }
+      .franky-battery-editor {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .franky-battery-editor h3,
+      .franky-battery-editor p {
+        margin: 0;
+      }
+      .franky-battery-editor-row {
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .franky-battery-editor button {
+        align-self: flex-start;
+        cursor: pointer;
+      }
 
       ha-icon-button {
         align-self: center;
