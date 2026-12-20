@@ -59,6 +59,7 @@ export class PowerFlowCardPlus extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @state() private _config!: PowerFlowCardPlusConfig;
   private readonly _width = new WidthController(this, "#power-flow-card-plus");
+  private readonly _batteryWidth = new WidthController(this, ".franky-battery-details");
   @state() private _pageHidden = isPageHidden();
   private _cardState?: CardState;
   private _batteries: FrankyBattery[] = [];
@@ -241,7 +242,8 @@ export class PowerFlowCardPlus extends LitElement {
         this._actions,
         this.hass.locale?.language,
         cardState.animate,
-        this._flowLayout.layout
+        this._flowLayout.layout,
+        this._batteryWidth.width > 0 ? this.shadowRoot : null
       )
     );
   }
