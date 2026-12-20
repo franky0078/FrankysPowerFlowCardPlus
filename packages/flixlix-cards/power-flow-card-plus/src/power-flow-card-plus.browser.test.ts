@@ -1387,6 +1387,45 @@ describe("Franky's battery nodes", () => {
     expect(row?.right ?? 0).toBeLessThanOrEqual((section?.right ?? 0) + 1);
   });
 
+  test.for([
+    { mode: "show", count: 2, stroke: "rgb(50, 150, 200)", opacity: "1" },
+    { mode: "grey_out", count: 2, stroke: "rgb(189, 189, 189)", opacity: "1" },
+    { mode: "transparency", count: 2, stroke: "rgb(50, 150, 200)", opacity: "0.5" },
+    { mode: "custom", count: 2, stroke: "rgb(189, 189, 189)", opacity: "0.5" },
+    { mode: "hide", count: 0, stroke: "", opacity: "" },
+  ])("styles idle battery branches in $mode mode", async ({ mode, count, stroke, opacity }) => {
+    const { root, setHass } = await mountCard(
+      PowerFlowCardPlus,
+      {
+        ...config,
+        display_zero_lines: { mode, grey_color: [189, 189, 189], transparency: 50 },
+        entities: {
+          ...config.entities,
+          batteries: config.entities.batteries.map((battery) => ({
+            ...battery,
+            color: "#3296c8",
+          })),
+        },
+      },
+      withStates(multiBatteryHass(), { "sensor.b1": "0", "sensor.b2": "0" })
+    );
+    const lines = () => [...root.querySelectorAll(".franky-battery-branch-line")];
+    expect(lines()).toHaveLength(count);
+    for (const line of lines()) {
+      expect(getComputedStyle(line).stroke).toBe(stroke);
+      expect(getComputedStyle(line).opacity).toBe(opacity);
+      expect(getComputedStyle(line).strokeWidth).toBe("1px");
+    }
+    expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(0);
+    await setHass(multiBatteryHass());
+    expect(lines()).toHaveLength(2);
+    for (const line of lines()) {
+      expect(getComputedStyle(line).stroke).toBe("rgb(50, 150, 200)");
+      expect(getComputedStyle(line).opacity).toBe("1");
+    }
+    expect(root.querySelectorAll(".franky-battery-dot")).toHaveLength(2);
+  });
+
   test("combined mode hides separate nodes and retains the capacity weighted SOC", async () => {
     const { root } = await mountCard(
       PowerFlowCardPlus,

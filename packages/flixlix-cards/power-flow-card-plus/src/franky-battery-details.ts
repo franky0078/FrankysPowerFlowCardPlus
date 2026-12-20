@@ -27,20 +27,41 @@ const powerText = (value: number | null, language: string | undefined) =>
 const energyText = (value: number, language: string | undefined) =>
   `${numberText(value, language, 2)} kWh`;
 
+// Vertical cubic curves keep both ends tangent to the battery circles.
 const branchPath = (start: number, end: number, offset = 0) =>
-  `M ${start + offset} 0 V 10 Q ${start + offset} 17 ${start + (end - start) / 2 + offset} 17 T ${end + offset} 24 V 36`;
+  `M ${start + offset} -8 C ${start + offset} 18 ${end + offset} 10 ${end + offset} 36`;
 
 const reversedBranch = (start: number, end: number, offset = 0) =>
-  `M ${end + offset} 36 V 24 Q ${end + offset} 17 ${start + (end - start) / 2 + offset} 17 T ${start + offset} 10 V 0`;
+  `M ${end + offset} 36 C ${end + offset} 10 ${start + offset} 18 ${start + offset} -8`;
 
-const branch = (path: string, value: number | null, color: string, animate: boolean) => {
+const branch = (
+  path: string,
+  value: number | null,
+  color: string,
+  animate: boolean,
+  zeroLines: PowerFlowCardPlusConfig["display_zero_lines"]
+) => {
   const active = (value ?? 0) > 0;
+  const mode = zeroLines?.mode;
+  if (!active && mode === "hide") {
+    return nothing;
+  }
+  const grey = !active && (mode === "grey_out" || mode === "custom");
+  const fade =
+    !active &&
+    (mode === "transparency" || mode === "custom") &&
+    (zeroLines?.transparency ?? 50) > 0;
   return svg`
-    <path d=${path} stroke=${active ? color : "var(--divider-color)"} stroke-width="1.5" fill="none"></path>
+    <path
+      class=${`franky-battery-branch-line${grey ? " grey" : ""}${fade ? " transparency" : ""}`}
+      d=${path}
+      style=${`stroke: ${color}`}
+      vector-effect="non-scaling-stroke"
+    ></path>
     ${
       active && animate
         ? svg`
-      <circle class="franky-battery-dot" r="3" fill=${color}>
+      <circle class="franky-battery-dot" r="3.5" fill=${color}>
         <animateMotion path=${path} dur=${`${Math.max(0.75, Math.min(6, 6 - (value ?? 0) / 500))}s`} repeatCount="indefinite"></animateMotion>
       </circle>`
         : nothing
@@ -109,8 +130,8 @@ export const batteryDetails = (
           const discharging = (battery.discharge ?? 0) > 0;
           const both = charging && discharging;
           return svg`
-            ${charging || !discharging ? branch(branchPath(start, end, both ? -2 : 0), battery.charge, battery.config.color ?? chargeColor, animate) : nothing}
-            ${discharging ? branch(reversedBranch(start, end, both ? 2 : 0), battery.discharge, battery.config.color ?? dischargeColor, animate) : nothing}
+            ${charging || !discharging ? branch(branchPath(start, end, both ? -2 : 0), battery.charge, battery.config.color ?? chargeColor, animate, config.display_zero_lines) : nothing}
+            ${discharging ? branch(reversedBranch(start, end, both ? 2 : 0), battery.discharge, battery.config.color ?? dischargeColor, animate, config.display_zero_lines) : nothing}
           `;
         })}
       </svg>
