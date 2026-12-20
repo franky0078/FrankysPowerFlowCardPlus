@@ -11,6 +11,7 @@ interface RegisterCardParams {
   name: string;
   description: string;
   version: string;
+  documentationURL?: string;
 }
 
 const DOCS_URL = "https://cards.flixlix.com";
@@ -20,12 +21,12 @@ export function registerCustomCard(params: RegisterCardParams) {
   window.customCards.push({
     ...params,
     preview: true,
-    documentationURL: `${DOCS_URL}/${params.type}/configuration`,
+    documentationURL: params.documentationURL ?? `${DOCS_URL}/${params.type}/configuration`,
   });
 
   setupLogger({
     name: params.name,
     version: params.version,
-    readme: `${DOCS_URL}/${params.type}`,
+    readme: params.documentationURL ?? `${DOCS_URL}/${params.type}`,
   });
 }

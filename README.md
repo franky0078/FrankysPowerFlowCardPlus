@@ -1,4 +1,58 @@
-# Flixlix Cards
+# Frankys Power Flow Card Plus
+
+This fork of [Power Flow Card Plus by flixlix](https://github.com/flixlix/flixlix-cards) adds independent live battery storage nodes. The upstream MIT license and attribution remain in place.
+
+## Install
+
+After a Franky release is available, add `https://github.com/franky0078/FrankysPowerFlowCardPlus` as a custom **Dashboard** repository in HACS, download the card and refresh Home Assistant. For manual installation, place the released `frankys-power-flow-card-plus.js` in `config/www` and add it as a JavaScript module at `/local/frankys-power-flow-card-plus.js`.
+
+Use `type: custom:frankys-power-flow-card-plus`. This name is distinct from the original's custom element, so the two cards can be used in the same dashboard.
+
+## Two Growatt-compatible battery systems
+
+Replace the example sensor IDs with actual Home Assistant entities. Power sensors report W or kW, SOC sensors report percent.
+
+```yaml
+type: custom:frankys-power-flow-card-plus
+battery_mode: separate
+entities:
+  grid:
+    entity: sensor.grid_power
+  solar:
+    entity: sensor.solar_power
+  batteries:
+    - name: Balkon
+      entity:
+        production: sensor.balcony_charging_power
+        consumption: sensor.balcony_discharging_power
+      state_of_charge: sensor.balcony_soc
+      capacity_kwh: 6
+      color: "#53a7cc"
+    - name: Garage
+      entity:
+        production: sensor.garage_charging_power
+        consumption: sensor.garage_discharging_power
+      state_of_charge: sensor.garage_soc
+      capacity_kwh: 4
+      color: "#a77be6"
+```
+
+- **separate** (default): the main battery circle is a shared net-flow hub; each configured battery has its own connected circle, charge/discharge watts, SOC and optional stored/rated kWh. Moving dots follow observed branch directions.
+- **combined**: only the shared battery hub is shown, with aggregate SOC and stored/rated kWh when available.
+- `entities.batteries` supports one to four independent systems. Once any list entry has a power sensor, the list replaces the legacy `entities.battery`; without it, existing single-battery configurations are unchanged apart from the card type.
+- Signed power: positive means discharge and negative means charge. Use `invert_state: true` for the reverse convention.
+- Split power: `production` is charging and `consumption` is discharging, matching the upstream live-power parser. Both values should be nonnegative and may be configured independently.
+- Optional per-node `name`, `icon`, `color` (CSS color), `capacity_kwh`, `display_zero_tolerance` and `state_of_charge`.
+- The aggregate SOC uses capacity weighting if every capacity is configured; otherwise it is the arithmetic mean. It is not shown when any SOC is missing. Stored energy is calculated from nominal capacity × SOC, not measured directly.
+- A missing sensor is shown as a dash; the common flow uses the available readings and is labelled partial. The card cannot infer actual battery-to-battery, grid-to-battery or solar-to-battery source attribution from battery power sensors alone; the shared net-flow model cancels overlapping charge and discharge, without changing the net home balance.
+- The editor's Battery page supports adding, editing and removing the list. When first adding a multi-battery config, the old single-battery sensors are copied into the list.
+
+See [upstream maintenance](docs/franky-upstream-sync.md) for syncing changes.
+The original project's documentation follows below.
+
+---
+
+## Flixlix Cards (upstream)
 
 [![open bugs](https://img.shields.io/github/issues/flixlix/flixlix-cards/bug?label=open%20bugs&style=flat-square)](https://github.com/flixlix/flixlix-cards/issues?q=is%3Aissue+state%3Aopen+label%3Abug)
 

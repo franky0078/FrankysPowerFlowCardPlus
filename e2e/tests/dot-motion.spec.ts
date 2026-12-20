@@ -54,8 +54,8 @@ test("the grid dot keeps moving forward while readings update every few hundred 
   page,
 }) => {
   await runScript("scenario_default");
-  await openDashboard(page, CARD_DASHBOARDS["power-flow-card-plus"]);
-  const card = cardByTitle(page, "power-flow-card-plus", "Combined entities");
+  await openDashboard(page, CARD_DASHBOARDS["frankys-power-flow-card-plus"]);
+  const card = cardByTitle(page, "frankys-power-flow-card-plus", "Combined entities");
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator('svg.flow-dot[data-path="grid"]')).toBeAttached();
 

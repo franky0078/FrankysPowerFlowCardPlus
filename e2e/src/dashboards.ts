@@ -1,6 +1,6 @@
 /** YAML dashboards of `.hass_dev/lovelace.yaml`, one per card. */
 export const CARD_DASHBOARDS = {
-  "power-flow-card-plus": "power-flow",
+  "frankys-power-flow-card-plus": "power-flow",
   "home-flow-card": "home-flow",
   "energy-flow-card-plus": "energy-flow",
   "energy-breakdown-card": "energy-breakdown",

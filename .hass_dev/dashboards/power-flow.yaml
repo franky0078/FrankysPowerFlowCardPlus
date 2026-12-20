@@ -76,7 +76,7 @@ views:
           - type: heading
             heading: Combined vs split entities
             icon: mdi:flash
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: Combined entities
             clickable_entities: true
             entities:
@@ -99,7 +99,7 @@ views:
                 - entity: sensor.heat_pump_power
                   name: Heat pump
                   icon: mdi:heat-pump
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: Split entities
             clickable_entities: true
             entities:
@@ -121,7 +121,7 @@ views:
           - type: heading
             heading: Taller than its nodes
             icon: mdi:arrow-expand-vertical
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: Ten rows tall
             grid_options:
               rows: 10
@@ -140,7 +140,7 @@ views:
           - type: heading
             heading: Edge cases
             icon: mdi:alert-circle-outline
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: Power outage with generator
             entities:
               grid:
@@ -155,7 +155,7 @@ views:
               battery:
                 entity: sensor.battery_power
                 state_of_charge: sensor.battery_soc
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: Zero tolerance 10 W, zeros hidden
             display_zero_lines:
               mode: hide
@@ -177,7 +177,7 @@ views:
                   name: EV
                   display_zero: false
                   display_zero_tolerance: 10
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: Six individuals
             sort_individual_devices: true
             entities:
@@ -210,7 +210,7 @@ views:
           - type: heading
             heading: Flow rate models
             icon: mdi:speedometer
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: "flow_rate_model: duration (default)"
             flow_rate_model: duration
             entities:
@@ -225,7 +225,7 @@ views:
                 - entity: sensor.ev_charger_power
                   name: EV
                   icon: mdi:car-electric
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: "flow_rate_model: speed"
             flow_rate_model: speed
             entities:
@@ -240,7 +240,7 @@ views:
                 - entity: sensor.ev_charger_power
                   name: EV
                   icon: mdi:car-electric
-          - type: custom:power-flow-card-plus
+          - type: custom:frankys-power-flow-card-plus
             title: "flow_rate_model: relative"
             flow_rate_model: relative
             entities:

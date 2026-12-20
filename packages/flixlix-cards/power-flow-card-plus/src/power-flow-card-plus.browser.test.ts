@@ -1313,3 +1313,38 @@ describe("custom CSS", () => {
     expect(colorOf(root, "#home-icon")).not.toBe("rgb(255, 0, 0)");
   });
 });
+
+describe("Franky's battery nodes", () => {
+  const config = {
+    type: "custom:frankys-power-flow-card-plus",
+    entities: {
+      grid: { entity: "sensor.grid" },
+      solar: { entity: "sensor.solar" },
+      batteries: [
+        { name: "Balcony", entity: "sensor.b1", state_of_charge: "sensor.s1", capacity_kwh: 6 },
+        { name: "Garage", entity: "sensor.b2", state_of_charge: "sensor.s2", capacity_kwh: 4 },
+      ],
+    },
+  };
+  const hass = () => fakeHass({ states: {
+    "sensor.grid": "0", "sensor.solar": "1000", "sensor.b1": "-500", "sensor.b2": "300",
+    "sensor.s1": "80", "sensor.s2": "60",
+  } });
+  test("shows separate battery percentages, opposite directions and net power", async () => {
+    const { root } = await mountCard(PowerFlowCardPlus, config, hass(), { width: 350 });
+    const nodes = root.querySelectorAll(".franky-battery-node");
+    expect(nodes).toHaveLength(2);
+    expect(nodes[0]?.textContent).toContain("80 %");
+    expect(nodes[0]?.textContent).toContain("500 W");
+    expect(nodes[1]?.textContent).toContain("60 %");
+    expect(nodes[1]?.textContent).toContain("300 W");
+    expect(root.querySelector(".battery-in")?.textContent).toContain("200");
+    expect(root.querySelector("#home-circle")?.textContent).toContain("800");
+    expect(root.querySelector("#battery-state-of-charge-text")?.textContent).toContain("72 %");
+  });
+  test("combined mode hides separate nodes and retains the capacity weighted SOC", async () => {
+    const { root } = await mountCard(PowerFlowCardPlus, { ...config, battery_mode: "combined" }, hass());
+    expect(root.querySelectorAll(".franky-battery-node")).toHaveLength(0);
+    expect(root.querySelector("#battery-state-of-charge-text")?.textContent).toContain("72 %");
+  });
+});

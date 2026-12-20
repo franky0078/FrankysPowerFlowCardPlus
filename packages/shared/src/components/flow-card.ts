@@ -110,7 +110,8 @@ export const flowCard = (
   hass: HomeAssistant,
   contentId: string,
   /** Where the node circles were measured; until then the lines use a nominal layout. */
-  flowLayout: FlowLayout | undefined
+  flowLayout: FlowLayout | undefined,
+  batteryDetails?: TemplateResult | typeof nothing
 ) => {
   const rows = { main, config, cardState };
   return html`
@@ -130,6 +131,7 @@ export const flowCard = (
         ${cardState.layout.showBottomRow ? rowGap : nothing} ${bottomRow(rows)}
         ${flowElement(cardState, config, flowLayout)}
       </div>
+      ${batteryDetails ?? nothing}
       ${cardButtonsElement(main, config, hass)}
     </ha-card>
   `;

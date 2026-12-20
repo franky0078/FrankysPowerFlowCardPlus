@@ -12,8 +12,8 @@ test.afterAll(async () => {
 
 test("solver regression scenario: split readings balance to 50 W at home", async ({ page }) => {
   await runScript("scenario_solver_regression");
-  await openDashboard(page, CARD_DASHBOARDS["power-flow-card-plus"]);
-  const card = cardByTitle(page, "power-flow-card-plus", "Split entities");
+  await openDashboard(page, CARD_DASHBOARDS["frankys-power-flow-card-plus"]);
+  const card = cardByTitle(page, "frankys-power-flow-card-plus", "Split entities");
 
   await expect(card.locator(".circle-container.grid .consumption")).toHaveText(watts("200\\s*W"));
   await expect(card.locator(".circle-container.grid .return")).toHaveText(watts("600\\s*W"));
@@ -25,8 +25,8 @@ test("solver regression scenario: split readings balance to 50 W at home", async
 
 test("grid outage scenario: the grid shows the generator", async ({ page }) => {
   await runScript("scenario_grid_outage_generator");
-  await openDashboard(page, CARD_DASHBOARDS["power-flow-card-plus"]);
-  const card = cardByTitle(page, "power-flow-card-plus", "Power outage with generator");
+  await openDashboard(page, CARD_DASHBOARDS["frankys-power-flow-card-plus"]);
+  const card = cardByTitle(page, "frankys-power-flow-card-plus", "Power outage with generator");
 
   await expect(card.locator(".circle-container.grid .consumption")).toHaveText(watts("1.5\\s*kW"));
   await expect(card.locator(".circle-container.grid .return")).toHaveCount(0);

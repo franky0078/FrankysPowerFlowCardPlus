@@ -39,7 +39,8 @@ type CreatedCard = { card?: CardElement; setHass?: (hass: HomeAssistant) => void
 
 /** The card element for a config, configured as Home Assistant does before handing it `hass`. */
 const createCard = (config: CardConfig): CreatedCard => {
-  const card = document.createElement(config.type.replace(/^custom:/, ""));
+  const tag = config.type.replace(/^custom:/, "");
+  const card = document.createElement(tag === "power-flow-card-plus" ? "frankys-power-flow-card-plus" : tag);
   if (!isCard(card)) {
     return { error: `Unknown card type: ${config.type}` };
   }

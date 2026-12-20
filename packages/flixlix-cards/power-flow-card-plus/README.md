@@ -1,5 +1,7 @@
 # Power Flow Card Plus
 
+> **Franky's fork:** [Multi-battery configuration and HACS instructions](../../../README.md). Install the released fork bundle and use `custom:frankys-power-flow-card-plus`; the original instructions below apply to the upstream card.
+
 [![ko-fi support](https://img.shields.io/badge/support-me-ff5e5b?style=flat-square&logo=ko-fi)](https://ko-fi.com/flixlix)
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=flat-square)](https://github.com/hacs/integration)
 ![GitHub total downloads](https://img.shields.io/github/downloads/flixlix/power-flow-card-plus/total?style=flat-square)
