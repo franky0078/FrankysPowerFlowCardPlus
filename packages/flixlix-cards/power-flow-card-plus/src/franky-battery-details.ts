@@ -55,7 +55,7 @@ const branch = (
     <path
       class=${`franky-battery-branch-line${grey ? " grey" : ""}${fade ? " transparency" : ""}`}
       d=${path}
-      style=${`stroke: ${color}`}
+      style=${`stroke: ${color}${fade ? `; --transparency: ${zeroLines?.transparency ?? 50}` : ""}`}
       vector-effect="non-scaling-stroke"
     ></path>
     ${
