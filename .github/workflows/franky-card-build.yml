@@ -8,6 +8,11 @@ on:
         description: "Optional release tag (e.g. v0.6.2-franky.1). Leave blank for a test artifact."
         required: false
         type: string
+      prerelease:
+        description: "Publish as pre-release (turn off for the first Marketplace-installable release)."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,7 +51,7 @@ jobs:
 
       - run: pnpm --filter power-flow-card-plus build
 
-      - name: Prepare HACS bundle
+      - name: Prepare Marketplace bundle
         run: cp packages/flixlix-cards/power-flow-card-plus/dist/power-flow-card-plus.js frankys-power-flow-card-plus.js
 
       - uses: actions/upload-artifact@v4
@@ -66,10 +71,11 @@ jobs:
         with:
           name: frankys-power-flow-card-plus
 
-      - name: Publish reviewed HACS bundle
+      - name: Publish reviewed Marketplace bundle
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_PRERELEASE: ${{ inputs.prerelease }}
         shell: bash
         run: |
           set -euo pipefail
@@ -77,6 +83,10 @@ jobs:
             echo "::error::Use a version such as v0.6.2-franky.1"
             exit 1
           fi
+          flags=()
+          if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
+            flags+=(--prerelease)
+          fi
           gh release create "$RELEASE_TAG" frankys-power-flow-card-plus.js \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$RELEASE_TAG" \
-            --notes "Tested Frankys Power Flow Card Plus bundle. See the repository README and source commit." --prerelease
+            --notes "First-generation Frankys Power Flow Card Plus bundle. Automated tests passed; verification on real Home Assistant dashboards is welcome. See README and source commit." "${flags[@]}"

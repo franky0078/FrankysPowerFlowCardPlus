@@ -139,13 +139,11 @@ const renderBattery = (
         >
       ) => {
         const { power, charge, discharge, ...next } = event.detail.value;
+        const splitPower =
+          charge || discharge ? { production: charge, consumption: discharge } : undefined;
         const updated = {
           ...next,
-          entity: power
-            ? power
-            : charge || discharge
-              ? { production: charge, consumption: discharge }
-              : undefined,
+          entity: (power === "" ? undefined : power) ?? splitPower,
         };
         setBatteries(batteries.map((value, position) => (position === index ? updated : value)));
       }}

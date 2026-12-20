@@ -86,7 +86,9 @@ describe("multiple battery power", () => {
     expect(() => configuredBatteries([...batteries, { entity: "5" }])).toThrow(
       "Frankys Power Flow Card Plus supports up to four batteries."
     );
-    expect(() => configuredBatteries([{ entity: "balcony" }, { entity: "balcony" }])).toThrow();
+    expect(() => configuredBatteries([{ entity: "balcony" }, { entity: "balcony" }])).toThrow(
+      "Each battery power sensor may only be assigned once."
+    );
     expect(configuredBatteries([{}, { entity: "garage" }])).toHaveLength(1);
   });
 });

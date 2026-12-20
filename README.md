@@ -4,7 +4,11 @@ This fork of [Power Flow Card Plus by flixlix](https://github.com/flixlix/flixli
 
 ## Install
 
-After a Franky release is available, add `https://github.com/franky0078/FrankysPowerFlowCardPlus` as a custom **Dashboard** repository in HACS, download the card and refresh Home Assistant. For manual installation, place the released `frankys-power-flow-card-plus.js` in `config/www` and add it as a JavaScript module at `/local/frankys-power-flow-card-plus.js`.
+[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=franky0078&repository=FrankysPowerFlowCardPlus&category=plugin)
+
+Once the first regular Franky release is published, open **Settings > Marketplace > Add from link** (Home Assistant 2026.11 or newer), enter `https://github.com/franky0078/FrankysPowerFlowCardPlus`, select **Dashboard** if prompted, install the card and refresh the browser. On Home Assistant 2026.10 and older, add the same URL as a custom Dashboard repository in HACS. The Marketplace requires the compiled JavaScript release asset; source code or a CI artifact alone is not installable.
+
+For manual installation, place the released `frankys-power-flow-card-plus.js` in `config/www` and add it as a JavaScript module at `/local/frankys-power-flow-card-plus.js`.
 
 Use `type: custom:frankys-power-flow-card-plus`. This name is distinct from the original's custom element, so the two cards can be used in the same dashboard.
 
