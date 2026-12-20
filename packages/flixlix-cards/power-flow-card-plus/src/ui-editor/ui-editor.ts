@@ -27,6 +27,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { assert } from "superstruct";
 import { advancedOptionsSchema, cardConfigStruct, generalConfigSchema } from "./schema/_schema-all";
+import { renderMultiBatteryEditor } from "./franky-battery-editor";
 
 defineEditorElements();
 
@@ -49,7 +50,7 @@ const MENU_PAGES: readonly { page: MenuPage; icon: string }[] = [
   { page: "advanced", icon: "mdi:cog" },
 ];
 
-@customElement("power-flow-card-plus-editor")
+@customElement("frankys-power-flow-card-plus-editor")
 export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardEditor {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @state() private _config?: PowerFlowCardPlusConfig;
@@ -280,6 +281,7 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
           @value-changed=${(ev: ValueChangedEvent<Record<string, unknown>>) =>
             this._entityChanged(entityPage.page, ev)}
         ></ha-form>
+        ${entityPage.page === "battery" ? this._renderMultiBatteryEditor() : nothing}
       `;
     }
 
@@ -306,6 +308,16 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
         )}
       </div>
     `;
+  }
+
+  private _renderMultiBatteryEditor() {
+    if (!this._config) {
+      return nothing;
+    }
+    return renderMultiBatteryEditor(this._config, this.hass, (config) => {
+      this._config = config;
+      fireEvent(this, "config-changed", { config });
+    });
   }
 
   private _menuIcon(page: MenuPage, fallbackIcon: string): string {
@@ -349,6 +361,26 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
     return css`
       ha-form {
         width: 100%;
+      }
+
+      .franky-battery-editor {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .franky-battery-editor h3,
+      .franky-battery-editor p {
+        margin: 0;
+      }
+      .franky-battery-editor-row {
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .franky-battery-editor button {
+        align-self: flex-start;
+        cursor: pointer;
       }
 
       ha-icon-button {
@@ -409,6 +441,6 @@ export class PowerFlowCardPlusEditor extends LitElement implements LovelaceCardE
 
 declare global {
   interface HTMLElementTagNameMap {
-    "power-flow-card-plus-editor": PowerFlowCardPlusEditor;
+    "frankys-power-flow-card-plus-editor": PowerFlowCardPlusEditor;
   }
 }

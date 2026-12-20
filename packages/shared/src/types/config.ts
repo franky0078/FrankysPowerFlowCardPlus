@@ -91,6 +91,7 @@ export interface FlowCardPlusConfig extends LovelaceCardConfig, mainConfigOption
 
 export interface PowerFlowCardPlusConfig extends LovelaceCardConfig, mainConfigOptions {
   entities: ConfigEntities;
+  battery_mode?: "separate" | "combined";
 }
 
 export interface EnergyFlowCardPlusConfig extends LovelaceCardConfig, mainConfigOptions {
@@ -171,7 +172,20 @@ export type Auxiliary = Omit<IndividualDeviceType, "visibility"> & {
   connect_to?: AuxiliaryConnection;
 };
 
+/** Independent live power storage in Franky's card. Positive signed power discharges. */
+export type FrankyBattery = {
+  name?: string;
+  entity?: string | { production?: string; consumption?: string };
+  state_of_charge?: string;
+  capacity_kwh?: number;
+  invert_state?: boolean;
+  display_zero_tolerance?: number;
+  color?: string;
+  icon?: string;
+};
+
 export type ConfigEntities = {
+  batteries?: FrankyBattery[];
   battery?: Battery;
   grid?: Grid;
   solar?: Solar;

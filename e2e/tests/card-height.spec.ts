@@ -11,9 +11,9 @@ test.beforeAll(async () => {
 const gridRowsHeight = (rows: number) => rows * 56 + (rows - 1) * 8;
 
 test("a card set to ten rows fills them, spreading its rows of circles", async ({ page }) => {
-  await openDashboard(page, CARD_DASHBOARDS["power-flow-card-plus"]);
-  const card = cardByTitle(page, "power-flow-card-plus", "Ten rows tall");
-  const reference = cardByTitle(page, "power-flow-card-plus", "Combined entities");
+  await openDashboard(page, CARD_DASHBOARDS["frankys-power-flow-card-plus"]);
+  const card = cardByTitle(page, "frankys-power-flow-card-plus", "Ten rows tall");
+  const reference = cardByTitle(page, "frankys-power-flow-card-plus", "Combined entities");
   const centreY = async (locator: typeof card) => {
     const box = await locator.boundingBox();
     if (!box) {

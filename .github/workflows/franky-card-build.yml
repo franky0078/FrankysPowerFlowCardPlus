@@ -1,0 +1,92 @@
+name: Franky - build card
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional release tag (e.g. v0.6.2-franky.1). Leave blank for a test artifact."
+        required: false
+        type: string
+      prerelease:
+        description: "Publish as pre-release (turn off for the first Marketplace-installable release)."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'franky0078/FrankysPowerFlowCardPlus'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --ipc=host
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Trust checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter power-flow-card-plus typecheck
+
+      - name: Unit tests and coverage
+        run: pnpm --filter power-flow-card-plus exec vp test run --coverage --coverage.reporter=text
+
+      - name: Browser tests
+        run: pnpm --filter power-flow-card-plus exec vp test run --config vitest.browser.config.ts --project dom
+
+      - run: pnpm --filter power-flow-card-plus build
+
+      - name: Prepare Marketplace bundle
+        run: cp packages/flixlix-cards/power-flow-card-plus/dist/power-flow-card-plus.js frankys-power-flow-card-plus.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frankys-power-flow-card-plus
+          path: frankys-power-flow-card-plus.js
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.repository == 'franky0078/FrankysPowerFlowCardPlus' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frankys-power-flow-card-plus
+
+      - name: Publish reviewed Marketplace bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_PRERELEASE: ${{ inputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-franky\.[0-9]+$ ]]; then
+            echo "::error::Use a version such as v0.6.2-franky.1"
+            exit 1
+          fi
+          flags=()
+          if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" frankys-power-flow-card-plus.js \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$RELEASE_TAG" \
+            --notes "First-generation Frankys Power Flow Card Plus bundle. Automated tests passed; verification on real Home Assistant dashboards is welcome. See README and source commit." "${flags[@]}"

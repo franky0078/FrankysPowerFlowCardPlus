@@ -717,3 +717,77 @@ test("the non-fossil invert_state toggle says the entity reports the low-carbon 
     "Entity reports the low-carbon % (invert)"
   );
 });
+
+const openBattery = async (entities: Record<string, unknown>) => {
+  const mounted = await mountEditor({ entities });
+  query(mounted.editor, 'link-subpage[path="battery"]').dispatchEvent(
+    new CustomEvent("open-sub-element-editor", { detail: { open: true } })
+  );
+  await mounted.editor.updateComplete;
+  return mounted;
+};
+
+describe("multi-battery editor", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  test("copies a legacy battery, edits signed and split sensors, switches mode and removes entries", async () => {
+    const { editor, lastConfig } = await openBattery({
+      battery: { name: "Balcony", entity: "sensor.old", state_of_charge: "sensor.soc" },
+    });
+    query(editor, ".franky-battery-editor > button").click();
+    await editor.updateComplete;
+    expect(lastConfig()?.entities.batteries?.[0]).toMatchObject({
+      name: "Balcony",
+      entity: "sensor.old",
+    });
+    expect(lastConfig()?.entities.batteries).toHaveLength(2);
+    const edit = (index: number, value: object) => {
+      const rows = editor.shadowRoot?.querySelectorAll(".franky-battery-editor-row ha-form");
+      rows?.[index]?.dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
+    };
+    edit(0, { name: "Balcony", power: "sensor.b1", capacity_kwh: 6 });
+    await editor.updateComplete;
+    edit(1, {
+      name: "Garage",
+      charge: "sensor.charge",
+      discharge: "sensor.discharge",
+      capacity_kwh: 4,
+    });
+    await editor.updateComplete;
+    expect(lastConfig()?.entities.batteries).toEqual([
+      { name: "Balcony", entity: "sensor.b1", capacity_kwh: 6 },
+      {
+        name: "Garage",
+        entity: { production: "sensor.charge", consumption: "sensor.discharge" },
+        capacity_kwh: 4,
+      },
+    ]);
+    query(editor, ".franky-battery-editor > ha-form").dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value: { battery_mode: "combined" } } })
+    );
+    await editor.updateComplete;
+    expect(lastConfig()?.battery_mode).toBe("combined");
+    query(editor, ".franky-battery-editor-row button").click();
+    await editor.updateComplete;
+    expect(lastConfig()?.entities.batteries).toHaveLength(1);
+  });
+
+  test("limits adding batteries to four and supports removal and an empty configuration", async () => {
+    const { editor, lastConfig } = await openBattery({});
+    const add = async () => {
+      query(editor, ".franky-battery-editor > button").click();
+      await editor.updateComplete;
+    };
+    await add();
+    await add();
+    await add();
+    await add();
+    expect(lastConfig()?.entities.batteries).toHaveLength(4);
+    expect(editor.shadowRoot?.querySelector(".franky-battery-editor > button")).toBeNull();
+    query(editor, ".franky-battery-editor-row ha-form").dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value: { name: "Not configured" } } })
+    );
+    await editor.updateComplete;
+    expect(lastConfig()?.entities.batteries?.[0]?.entity).toBeUndefined();
+  });
+});

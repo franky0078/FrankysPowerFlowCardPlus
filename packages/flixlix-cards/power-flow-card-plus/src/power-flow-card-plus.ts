@@ -5,11 +5,13 @@ import {
   powerReadings,
   visibilityConditions,
   watchedEntities,
+  wattsReader,
 } from "@flixlix-cards/shared/card-state";
 import { flowCard, flowCardGridOptions } from "@flixlix-cards/shared/components/flow-card";
 import { styles } from "@flixlix-cards/shared/style";
 import {
   type LovelaceGridOptions,
+  type FrankyBattery,
   type PowerFlowCardPlusConfig,
 } from "@flixlix-cards/shared/types";
 import { applyCardState, stopFlowDots } from "@flixlix-cards/shared/utils/apply-card-state";
@@ -31,24 +33,36 @@ import { LitElement, nothing, type PropertyValues, type TemplateResult } from "l
 import { customElement, property, state } from "lit/decorators.js";
 import { version } from "../package.json";
 import { PowerFlowCardPlusEditor } from "./ui-editor/ui-editor";
+import {
+  batteryIconForSoc,
+  batteryLabels,
+  batteryPowerEntities,
+  configuredBatteries,
+  readBattery,
+  summarizeBatteries,
+  type BatteryReading,
+} from "./franky-batteries";
+import { batteryDetails, frankyBatteryStyles, stateOfChargeText } from "./franky-battery-details";
 
 registerCustomCard({
-  type: "power-flow-card-plus",
-  name: "Power Flow Card Plus",
-  description:
-    "An extended version of the power flow card with richer options, advanced features and a few small UI enhancements. Inspired by the Energy Dashboard.",
+  type: "frankys-power-flow-card-plus",
+  name: "Frankys Power Flow Card Plus",
+  description: "Power Flow Card Plus with up to four independent battery systems.",
+  documentationURL: "https://github.com/franky0078/FrankysPowerFlowCardPlus",
   version: version,
 });
 
 const isPageHidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
 
-@customElement("power-flow-card-plus")
+@customElement("frankys-power-flow-card-plus")
 export class PowerFlowCardPlus extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @state() private _config!: PowerFlowCardPlusConfig;
   private readonly _width = new WidthController(this, "#power-flow-card-plus");
   @state() private _pageHidden = isPageHidden();
   private _cardState?: CardState;
+  private _batteries: FrankyBattery[] = [];
+  private _batteryReadings: BatteryReading[] = [];
   private _appliedCardState?: CardState;
   private readonly _actions = new EntityActions(this, () => ({
     hass: this.hass,
@@ -68,9 +82,29 @@ export class PowerFlowCardPlus extends LitElement {
   };
 
   setConfig(config: PowerFlowCardPlusConfig): void {
-    assertRenderableFlowCardConfig(config);
+    const batteries = configuredBatteries(config.entities?.batteries);
+    const first = batteries[0];
+    const primaryEntity = first ? batteryPowerEntities(first)[0] : undefined;
+    const aggregateConfig: PowerFlowCardPlusConfig = primaryEntity
+      ? {
+          ...config,
+          entities: {
+            ...config.entities,
+            battery: {
+              entity: primaryEntity,
+              display_zero: true,
+              display_state: "two_way",
+              tap_action: { action: "none" },
+              hold_action: { action: "none" },
+              double_tap_action: { action: "none" },
+            },
+          },
+        }
+      : config;
+    assertRenderableFlowCardConfig(aggregateConfig);
+    this._batteries = batteries;
     this._config = {
-      ...config,
+      ...aggregateConfig,
       min_flow_rate: coerceNumber(config.min_flow_rate, defaultValues.minFlowRate),
       max_flow_rate: coerceNumber(config.max_flow_rate, defaultValues.maxFlowRate),
       base_decimals: coerceNumber(config.base_decimals, defaultValues.baseDecimals),
@@ -112,7 +146,7 @@ export class PowerFlowCardPlus extends LitElement {
   }
 
   public getCardSize(): Promise<number> | number {
-    return 3;
+    return this._batteries.length > 0 && this._config?.battery_mode !== "combined" ? 4 : 3;
   }
 
   public getGridOptions(): LovelaceGridOptions {
@@ -123,7 +157,15 @@ export class PowerFlowCardPlus extends LitElement {
     return cardShouldUpdate(
       changedProps,
       this.hass,
-      this._config ? watchedEntities(this._config) : []
+      this._config
+        ? [
+            ...watchedEntities(this._config),
+            ...this._batteries.flatMap((battery) => [
+              ...batteryPowerEntities(battery),
+              ...(battery.state_of_charge ? [battery.state_of_charge] : []),
+            ]),
+          ]
+        : []
     );
   }
 
@@ -133,15 +175,52 @@ export class PowerFlowCardPlus extends LitElement {
       return;
     }
     this._conditions.sync();
+    const language = this.hass.locale?.language;
+    const readNumber = (entity: string) => {
+      const value = this.hass.states[entity]?.state;
+      if (value === undefined || value.trim() === "") {
+        return null;
+      }
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    };
+    const readWatts = wattsReader(this.hass);
+    this._batteryReadings = this._batteries.map((battery) =>
+      readBattery(
+        battery,
+        (entity) => (readNumber(entity) === null ? null : readWatts(entity)),
+        readNumber
+      )
+    );
+    const readings = powerReadings(this.hass, this._config);
+    const summary = summarizeBatteries(this._batteryReadings);
+    const hasBatteries = this._batteryReadings.length > 0;
     this._cardState = computeCardState({
       config: this._config,
       hass: this.hass,
-      readings: powerReadings(this.hass, this._config),
+      readings: hasBatteries
+        ? {
+            ...readings,
+            battery: { kind: "split", into: summary.netCharge, outOf: summary.netDischarge },
+          }
+        : readings,
       templates: this._templates.templates(this._config),
       conditionContext: this._conditions.context,
       width: this._width.width,
       pageHidden: this._pageHidden,
     });
+    if (hasBatteries && this._cardState.status === "ready") {
+      const labels = batteryLabels(language);
+      const battery = this._cardState.nodes.battery;
+      battery.name = summary.completePower ? labels.total : `${labels.total} · ${labels.partial}`;
+      battery.icon = batteryIconForSoc(summary.soc);
+      battery.state_of_charge.state = summary.soc;
+      battery.display.stateOfCharge = stateOfChargeText(summary.soc, language);
+      if (!summary.anyPower) {
+        battery.display.toBattery = "—";
+        battery.display.fromBattery = "—";
+      }
+    }
   }
 
   protected render(): TemplateResult | typeof nothing {
@@ -155,7 +234,15 @@ export class PowerFlowCardPlus extends LitElement {
       cardState,
       this.hass,
       "power-flow-card-plus",
-      this._flowLayout.layout
+      this._flowLayout.layout,
+      batteryDetails(
+        this._batteryReadings,
+        this._config,
+        this._actions,
+        this.hass.locale?.language,
+        cardState.animate,
+        this._flowLayout.layout
+      )
     );
   }
 
@@ -171,5 +258,5 @@ export class PowerFlowCardPlus extends LitElement {
     }
   }
 
-  static styles = styles;
+  static styles = [styles, frankyBatteryStyles];
 }

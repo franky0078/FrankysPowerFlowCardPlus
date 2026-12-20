@@ -5,7 +5,7 @@ import { HassSocket, isObject, type JsonObject, loginWithPassword } from "../src
 
 /** A minimal valid config per card; the test edits its title through the card's own editor. */
 const cardConfigs: Record<CardType, JsonObject> = {
-  "power-flow-card-plus": { entities: { grid: { entity: "sensor.grid_power" } } },
+  "frankys-power-flow-card-plus": { entities: { grid: { entity: "sensor.grid_power" } } },
   "home-flow-card": { grid: { entity: "sensor.grid_power" } },
   "energy-flow-card-plus": { entities: { grid: { entity: "sensor.grid_import_energy" } } },
   "energy-breakdown-card": { entities: [{ entity: "sensor.ev_charger_power" }] },
@@ -116,7 +116,7 @@ test("home-flow-card: in energy mode the expected range is in Wh and saves as ge
 test("power-flow-card-plus: the buttons editor adds, edits and reorders buttons", async ({
   page,
 }) => {
-  const type = "power-flow-card-plus";
+  const type = "frankys-power-flow-card-plus";
   await saveDashboard({
     type: `custom:${type}`,
     ...cardConfigs[type],

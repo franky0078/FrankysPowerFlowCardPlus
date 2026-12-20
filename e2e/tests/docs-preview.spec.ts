@@ -100,8 +100,8 @@ const diffPixels = (a: Buffer, b: Buffer) => {
 for (const { scenario, title } of CASES) {
   test(`docs render "${title}" as Home Assistant does`, async ({ page, browser }, testInfo) => {
     await runScript(scenario);
-    await openDashboard(page, CARD_DASHBOARDS["power-flow-card-plus"]);
-    const haCard = cardByTitle(page, "power-flow-card-plus", title);
+    await openDashboard(page, CARD_DASHBOARDS["frankys-power-flow-card-plus"]);
+    const haCard = cardByTitle(page, "frankys-power-flow-card-plus", title);
     await expect(haCard.locator("ha-card")).toBeVisible();
     // Let a card that shows readings settle; HA's fonts load lazily.
     await page.evaluate(() => document.fonts.ready);
@@ -111,7 +111,7 @@ for (const { scenario, title } of CASES) {
     const playground = { yaml: JSON.stringify(config), states, width };
     const search = new URLSearchParams({ s: JSON.stringify(playground) });
     await docs.goto(`${DOCS_URL}/power-flow-card-plus/playground?${search}`);
-    const docsCard = docs.locator("[data-card-preview] power-flow-card-plus");
+    const docsCard = docs.locator("[data-card-preview] frankys-power-flow-card-plus");
     await expect(docsCard.locator("ha-card")).toBeVisible();
     await docs.evaluate(() => document.fonts.ready);
     expect((await docsCard.boundingBox())?.width).toBeCloseTo(width, 0);

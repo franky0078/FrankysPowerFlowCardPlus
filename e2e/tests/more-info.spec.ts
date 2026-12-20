@@ -2,8 +2,8 @@ import { CARD_DASHBOARDS } from "../src/dashboards.ts";
 import { cardByTitle, expect, openDashboard, test } from "../src/fixtures.ts";
 
 test("tapping a node opens Home Assistant's more-info dialog for its entity", async ({ page }) => {
-  await openDashboard(page, CARD_DASHBOARDS["power-flow-card-plus"]);
-  const card = cardByTitle(page, "power-flow-card-plus", "Combined entities");
+  await openDashboard(page, CARD_DASHBOARDS["frankys-power-flow-card-plus"]);
+  const card = cardByTitle(page, "frankys-power-flow-card-plus", "Combined entities");
 
   await card.locator(".circle-container.solar .circle").click();
 

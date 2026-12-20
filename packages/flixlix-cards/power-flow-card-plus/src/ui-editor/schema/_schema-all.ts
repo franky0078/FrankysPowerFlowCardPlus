@@ -68,7 +68,9 @@ export const cardConfigStruct = assign(
     disable_dots: optional(boolean()),
     no_labels: optional(boolean()),
     keep_trailing_zeros: optional(boolean()),
+    battery_mode: optional(enums(["separate", "combined"])),
     entities: object({
+      batteries: optional(any()),
       battery: optional(any()),
       grid: optional(any()),
       solar: optional(any()),
