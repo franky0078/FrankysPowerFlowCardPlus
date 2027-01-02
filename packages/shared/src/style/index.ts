@@ -55,10 +55,6 @@ export const styles = css`
     flex-direction: column;
   }
 
-  .card-content.full-size {
-    transform: scale(2) translateY(30%);
-  }
-
   .card-content {
     position: relative;
     margin: 0 auto;
@@ -70,6 +66,12 @@ export const styles = css`
     display: flex;
     flex-direction: column;
     justify-content: center;
+  }
+
+  .card-content.full-size {
+    flex: none;
+    margin-bottom: auto;
+    transform: scale(2) translateY(30%);
   }
 
   /* At most the room columns get between them at the content's max width, so a tall card keeps the diagram's proportions and centres it. */
@@ -109,7 +111,10 @@ export const styles = css`
 
   .circle > ha-ripple {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     border-radius: 50%;
     pointer-events: none;
     z-index: 0;
@@ -128,7 +133,10 @@ export const styles = css`
   .flows,
   .flows > svg {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     overflow: visible;
