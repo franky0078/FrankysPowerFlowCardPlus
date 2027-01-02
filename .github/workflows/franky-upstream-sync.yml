@@ -136,7 +136,30 @@ jobs:
               exit 1
             fi
           else
-            git push origin "HEAD:refs/heads/$branch"
+            # GITHUB_TOKEN cannot publish changes to GitHub Actions workflow files.
+            # Keep the verified merge (including upstream ancestry) intact, and
+            # allow a maintainer to publish the exact candidate with their own access.
+            if git diff --quiet "$BASE_SHA" HEAD -- .github/workflows/; then
+              git push origin "HEAD:refs/heads/$branch"
+            else
+              diff_status=$?
+              if [[ "$diff_status" != 1 ]]; then
+                exit "$diff_status"
+              fi
+              echo "::warning title=Manual workflow review required::Tests passed, but the upstream candidate modifies GitHub Actions workflows. No PR was created."
+              {
+                echo "## Manual workflow review required"
+                echo "All checks passed for the exact candidate below. Automatic branch publication is not permitted for workflow changes."
+                echo "No update PR was created; main has not been changed."
+                printf '\n- Base: %s\n- Upstream: %s\n- Tested tree: %s\n- Candidate branch: %s\n' "$BASE_SHA" "$UPSTREAM_SHA" "$TESTED_TREE" "$branch"
+                printf '\nChanged workflow files:\n\n```text\n'
+                git diff --name-status "$BASE_SHA" HEAD -- .github/workflows/
+                printf '```\n\n'
+                echo "Review these workflow changes before publishing the candidate branch manually with workflow write permission."
+                echo "Re-run the sync after publishing it. If the branch matches the newly tested tree, the workflow can open the PR as usual."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
           fi
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "Sync upstream flixlix-cards ${UPSTREAM_SHA:0:12}" \
